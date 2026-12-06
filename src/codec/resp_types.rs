@@ -1,5 +1,7 @@
 //associated resp types
 
+use winnow::error::ContextError;
+
 use crate::codec::decode::RespValue;
 
 #[derive(Debug, Clone)]
@@ -54,6 +56,10 @@ impl BulkString {
     pub fn data_mut(&mut self) -> &mut [u8] {
         &mut self.data
     }
+
+    pub fn len(&self) -> usize {
+        self.length
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -65,7 +71,14 @@ impl SimpleString {
     pub fn new(data: &[u8]) -> Self {
         Self { data: data.to_vec() }
     }
+
+    pub fn data(&self) -> &[u8] {
+        &self.data
+    }
 }
+
+#[deprecated(note="Err codes need to be worked on")]
+pub const UNIMPLEMENTED: [u8; 13] = [85,110,105,109,112,108,101,109,101,110,116,101,100];
 
 #[derive(Debug, Clone)]
 pub struct RespError {
@@ -74,8 +87,37 @@ pub struct RespError {
 }
 
 impl RespError {
-    pub fn new(code: &[u8], msg: &[u8]) -> Self {
+    pub fn new(code: RespErrorCode, msg: &[u8]) -> Self {
+        let code = match code {
+            RespErrorCode::ERR => {CODE_ERR},
+            RespErrorCode::WRONGTYPE => {CODE_WRGTYPE}
+        };
         Self { code: code.to_vec(), msg: msg.to_vec() }
+    }
+
+    pub fn data(&self) -> (&[u8], &[u8]) {
+        (&self.code, &self.msg)
+    }
+}
+
+pub const CODE_ERR: &[u8] = &[b'E',b'R',b'R'];
+pub const CODE_WRGTYPE: &[u8] = &[b'W',b'R',b'O',b'N',b'G',b'T',b'Y',b'P',b'E'];
+
+#[derive(Debug, Clone)]
+pub enum RespErrorCode {
+    ERR,
+    WRONGTYPE,
+}
+
+impl TryFrom<&[u8]> for RespErrorCode {
+    type Error = ContextError;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        match value {
+            CODE_ERR => {Ok(Self::ERR)},
+            CODE_WRGTYPE => {Ok(Self::WRONGTYPE)},
+            _ => {Err(ContextError::new())}
+        }
     }
 }
 

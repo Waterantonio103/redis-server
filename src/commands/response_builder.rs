@@ -1,8 +1,6 @@
 #![allow(unused)]
 use crate::{
-    commands::{response_builder::{ResponseType::*}, cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, 
-    command_types::{CommandType, Echo}}, 
-    codec::{decode::{RespValue}, resp_types::{BulkString, RespArray, SimpleString}}
+    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString, UNIMPLEMENTED}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo}, response_builder::ResponseType::*}
 };
 
 //take original respvalue and packaged command and build based on that
@@ -31,7 +29,7 @@ pub struct Response {
 }
 
 impl Response {
-    #[deprecated(note="check logic and error cases")]
+    // #[deprecated(note="check logic and error cases")]
     pub fn new(data: RespValue) -> Self {
         match data {
             RespValue::Array(_) => Response { data, response_type: Array },
@@ -50,13 +48,25 @@ impl Response {
     }
 
     pub fn from_blk_str(input: BulkString) -> Self {
-        Response { data: RespValue::BlkStr(input), response_type: Bulk }
+        Response::new(RespValue::BlkStr(input))
+    }
+
+    pub fn from_err(input: RespError) -> Self {
+        Response::new(RespValue::Error(input))
+    }
+
+    pub fn data(&self) -> &RespValue {
+        &self.data
+    }
+
+    pub fn resp_type(&self) -> &ResponseType {
+        &self.response_type
     }
 }
 
 pub fn build_response(input: &RespValue) -> Result<Vec<Response>, AssignError> {
     if let RespValue::Array(array) = input {
-        dbg!(pkg_resp_val(input));
+        // dbg!(pkg_resp_val(input));
         let mut pkg = pkg_resp_val(input);
         correct_array_structure(&mut pkg);
         Ok(handle_cmdwrap(pkg, array)?)
@@ -81,7 +91,7 @@ fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray) -> Result<Ve
 fn handle_array(cmd_array: CommandArray, resp_array: &RespArray) -> Result<Vec<Response>, AssignError> {
     let mut responses: Vec<Response> = Vec::new();
     for cmd_wrap in cmd_array.into_iter() {
-        dbg!(&cmd_wrap);
+        // dbg!(&cmd_wrap);
         match cmd_wrap {
             CommandWrapper::Array(inner_arr) => { responses.extend(handle_array(inner_arr, resp_array)?); },
             CommandWrapper::Cmd(cmd) => {
@@ -101,7 +111,11 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray) -> Result<Response, Assi
             //build response type from echo
             return Ok(Response::from_blk_str(Echo::from_array(resp_array)?.data_clone()));
         },
-        CommandType::None => { return Err(AssignError::UnknownCommand) },
+        CommandType::None => {
+            return Ok(
+                Response::from_err(RespError::new(RespErrorCode::ERR, b"unknown command '<cmd_to_be_placed>'"))
+            )
+        },
     }
 }
 

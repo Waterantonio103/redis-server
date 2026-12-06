@@ -2,9 +2,10 @@
 use std::ops::{Mul, Neg};
 use winnow::{ModalResult, Parser, ascii::digit1, combinator::{opt, peek}, error::{ContextError, ErrMode, StrContext, StrContextValue}, stream::ToUsize, token::{self, any, one_of, take, take_until}};
 use RespValue::*;
-use crate::codec::decode::Sign::{Minus, Plus};
+use crate::codec::{decode::Sign::{Minus, Plus}, resp_types::{CODE_ERR, CODE_WRGTYPE, RespErrorCode}};
 use crate::codec::resp_types::{BulkString, RespArray, SimpleString, RespError};
-pub const CRLF: &str = "\r\n";
+
+pub const CRLF: [u8; 2] = [CR,LF];
 pub const CR: u8 = 13;
 pub const LF: u8 = 10;
 pub const ASTERISK: u8 = 42;
@@ -97,7 +98,7 @@ fn parse_smpl_str(input: &mut &[u8]) -> ModalResult<RespValue> {
     //sequence: prefix_str_crlf
     parse_smpl_prefix(input)?;
 
-    let item = parse_item_condition(input, CRLF)?;
+    let item = parse_item_condition(input, &CRLF)?;
 
     parse_crlf(input)?;
 
@@ -108,11 +109,14 @@ fn parse_resp_err(input: &mut &[u8]) -> ModalResult<RespValue> {
     //sequence: prefix_code_space_msg_crlf
     parse_err_prefix(input)?;
 
-    let code = parse_item_condition(input, " ")?;
+    let code = match RespErrorCode::try_from(parse_item_condition(input, &[32])?) {
+        Ok(code) => code,
+        Err(e) => {return Err(ErrMode::Cut(e));}
+    };
 
     parse_space(input)?;
 
-    let msg = parse_item_condition(input, CRLF)?;
+    let msg = parse_item_condition(input, &CRLF)?;
 
     parse_crlf(input)?;
 
@@ -126,7 +130,7 @@ fn parse_resp_int(input: &mut &[u8]) -> ModalResult<RespValue> {
     let optional_sign = parse_sign(input)?;
 
     //clamping to avoid error, to review since this is potentially very poor design choice
-    let int = parse_size(&mut parse_item_condition(input, CRLF)?)?.clamp(0, i64::MAX.cast_unsigned());
+    let int = parse_size(&mut parse_item_condition(input, &CRLF)?)?.clamp(0, i64::MAX.cast_unsigned());
 
     parse_crlf(input)?;
 
@@ -243,14 +247,13 @@ fn parse_item_payload<'a, T: ToUsize>(input: &mut &'a [u8], size: T) -> ModalRes
     Ok(item)
 }
 
-fn parse_item_condition<'a>(input: &mut &'a [u8], condition: &'a str) -> ModalResult<&'a [u8]> {
+fn parse_item_condition<'a>(input: &mut &'a [u8], condition: &'a [u8]) -> ModalResult<&'a [u8]> {
     take_until(0.., condition).parse_next(input)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     #[test]
     fn test_header() {
@@ -264,7 +267,7 @@ mod tests {
     fn test_item() {
         let mut input = "ECHO\r\n".as_bytes();
         let output = parse_item_payload(&mut input, 4_u64).unwrap();
-        assert_eq!(input, CRLF.as_bytes());
+        assert_eq!(input, CRLF);
         assert_eq!(output, "ECHO".as_bytes());
     }
 
@@ -287,7 +290,7 @@ mod tests {
     #[test]
     fn test_conditional_item() -> ModalResult<()> {
         let mut input = "HELLOABC12349--+=\r\n".as_bytes();
-        let output = parse_item_condition(&mut input, CRLF)?;
+        let output = parse_item_condition(&mut input, &CRLF)?;
         println!("{output:?}");
         Ok(())
     }

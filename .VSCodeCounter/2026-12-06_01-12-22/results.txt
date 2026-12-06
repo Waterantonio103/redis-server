@@ -1,0 +1,51 @@
+Date : 2026-12-06 01:12:22
+Directory : /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust
+Total : 17 files,  1287 codes, 88 comments, 235 blanks, all 1610 lines
+
+Languages
++--------------+------------+------------+------------+------------+------------+
+| language     | files      | code       | comment    | blank      | total      |
++--------------+------------+------------+------------+------------+------------+
+| Rust         |          9 |        848 |         49 |        162 |      1,059 |
+| TOML         |          2 |        419 |          2 |         60 |        481 |
+| Shell Script |          3 |         10 |         29 |         10 |         49 |
+| Markdown     |          2 |          8 |          0 |          1 |          9 |
+| YAML         |          1 |          2 |          8 |          2 |         12 |
++--------------+------------+------------+------------+------------+------------+
+
+Directories
++------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                                 | files      | code       | comment    | blank      | total      |
++------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                                    |         17 |      1,287 |         88 |        235 |      1,610 |
+| . (Files)                                                                                            |          6 |        435 |         25 |         67 |        527 |
+| .codecrafters                                                                                        |          2 |          4 |         14 |          6 |         24 |
+| src                                                                                                  |          9 |        848 |         49 |        162 |      1,059 |
+| src (Files)                                                                                          |          1 |         45 |          7 |          4 |         56 |
+| src/codec                                                                                            |          4 |        508 |         19 |        109 |        636 |
+| src/commands                                                                                         |          4 |        295 |         23 |         49 |        367 |
++------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++------------------------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
+| filename                                                                                             | language     | code       | comment    | blank      | total      |
++------------------------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/.codecrafters/compile.sh         | Shell Script |          2 |          7 |          3 |         12 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/.codecrafters/run.sh             | Shell Script |          2 |          7 |          3 |         12 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/COMMAND_ADD_GUIDE.md             | Markdown     |          8 |          0 |          0 |          8 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/Cargo.lock                       | TOML         |        408 |          2 |         58 |        468 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/Cargo.toml                       | TOML         |         11 |          0 |          2 |         13 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/README.md                        | Markdown     |          0 |          0 |          1 |          1 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/codecrafters.yml                 | YAML         |          2 |          8 |          2 |         12 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/decode.rs              | Rust         |        282 |         10 |         61 |        353 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/encode.rs              | Rust         |        128 |          7 |         21 |        156 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/mod.rs                 | Rust         |          3 |          0 |          0 |          3 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/resp_types.rs          | Rust         |         95 |          2 |         27 |        124 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/cmd_packager.rs     | Rust         |        101 |          8 |         21 |        130 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/command_types.rs    | Rust         |         34 |          2 |          7 |         43 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/mod.rs              | Rust         |          3 |          0 |          0 |          3 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/response_builder.rs | Rust         |        157 |         13 |         21 |        191 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/main.rs                      | Rust         |         45 |          7 |          4 |         56 |
+| /home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/your_program.sh                  | Shell Script |          6 |         15 |          4 |         25 |
+| Total                                                                                                |              |      1,287 |         88 |        235 |      1,610 |
++------------------------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
