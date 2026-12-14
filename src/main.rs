@@ -4,7 +4,7 @@ mod codec;
 mod commands;
 use std::io::{self, Read, Write};
 use tokio::{io::AsyncWriteExt, net::{TcpListener, TcpStream}};
-use crate::{codec::{decode::parse, encode::response_bytes}, commands::response_builder::build_response};
+use crate::{codec::{decode::parse, encode::response_bytes}, commands::response_builder::{ResponseType, build_response}};
 use crate::codec::resp_types::*;
 
 #[tokio::main]
@@ -30,12 +30,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     match build_response(&parsed) {
                                         Ok(responses) => {
                                             println!("{responses:?}");
-                                            // for response in responses {
-                                            //     stream.write_all(&response_bytes(response)).await.unwrap();
-                                            // }
+                                            for response in responses {
+                                                if !matches!(response.resp_type(), ResponseType::None) {
+                                                    stream.write_all(&response_bytes(response)).await.unwrap();
+                                                } else {
+                                                    continue;
+                                                }
+                                            }
                                         },
                                         Err(e) => {
                                             println!("from tokio inner: {e:?}");
+                                            stream.write_all("+continue\r\n".as_bytes()).await.unwrap();
                                             continue;
                                         }
                                     }

@@ -1,11 +1,9 @@
 #![allow(unused)]
 
 use crate::{
-    commands::command_types::{COMMANDS, CommandType, ECHO, Echo, PING, Ping}, 
     codec::{
-        decode::{RespValue::{self, Array, BlkStr, Error, Int, SmplStr}}, 
-        resp_types::{BulkString, RespArray, RespError, SimpleString}
-    }
+        decode::RespValue::{self, Array, BlkStr, Error, Int, SmplStr}, resp_types::{BulkString, RespArray, RespError, SimpleString}
+    }, commands::command_types::{COMMANDS, CONN_COMMAND, CONN_DOCS, CommandType, ECHO, Echo, PING, Ping}
 };
 
 //get a respvalue -> match it to decompose -> match first inputs -> redirect to logic
@@ -86,6 +84,8 @@ fn pkg_blk_str(input: &BulkString) -> CommandWrapper {
         if input.data().eq_ignore_ascii_case(command_type) {
             match COMMANDS[index] {
                 //be sure to update this when new commands come
+                CONN_COMMAND => { command = CommandType::ConnCommand },
+                CONN_DOCS => { command = CommandType::ConnDocs },
                 PING => { command = CommandType::Ping; },
                 ECHO => { command = CommandType::Echo; },
                 _ => {},

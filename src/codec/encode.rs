@@ -21,10 +21,7 @@ fn response_dispatcher(value: &RespValue) -> Vec<u8> {
 fn encode_array(input_array: &RespArray) -> Vec<u8> {
     //sequence : *<length_n>CRLF<element_1...element_n>
     let mut resp_array: Vec<u8> = vec![ASTERISK];
-    digits(input_array.len()).iter()
-        .map(|&digit| {
-            resp_array.push(b'0' + (digit as u8));
-        }).for_each(drop);
+    add_digits(input_array.len(), &mut resp_array);
     resp_array.extend([CRLF].into_iter().flatten());
     for resp_value in input_array.iter() {
         resp_array.extend(response_dispatcher(resp_value));
@@ -38,10 +35,7 @@ fn encode_blk(data: &[u8], length: usize) -> Vec<u8> {
     //add header
     let mut blk_str = vec![DOLLAR];
     //add digits, using per digit to account for u8 width limits
-    digits(length).iter()
-        .map(|&digit| {
-            blk_str.push(b'0' + (digit as u8));
-        }).for_each(drop);
+    add_digits(length, &mut blk_str);
     //extend string with data and boundaries
     blk_str.extend([&CRLF, data, &CRLF].into_iter().flatten());
     blk_str
@@ -65,12 +59,16 @@ fn encode_int(int: &i64) -> Vec<u8> {
     //sequence : :<+/-><val>CRLF
     let mut int_str: Vec<u8> = vec![COLON];
     if *int < 0 {int_str.push(HYPHEN);}
-    digits(int.abs() as usize).iter()
-        .map(|&digit| {
-            int_str.push(b'0' + (digit as u8));
-        }).for_each(drop);
+    add_digits(int.abs() as usize, &mut int_str);
     int_str.extend([CRLF].into_iter().flatten());
     int_str
+}
+
+fn add_digits(num: usize, to_add: &mut Vec<u8>) {
+    digits(num).iter()
+        .map(|&digit| {
+            to_add.push(b'0' + (digit as u8));
+        }).for_each(drop);
 }
 
 fn digits(mut num: usize) -> Vec<usize> {

@@ -4,13 +4,26 @@ use crate::{
 };
 
 //when adding commands be sure to check everywhere
-pub const COMMANDS: [&[u8]; 2] = [PING, ECHO];
 #[derive(Debug, PartialEq)]
 pub enum CommandType {
+    //special connect sent by redis-cli
+    ConnCommand,
+    ConnDocs,
+    //
     Ping,
     Echo,
     None,
 }
+//must add here too
+pub const COMMANDS: [&[u8]; 4] = [CONN_COMMAND, CONN_DOCS,PING,ECHO];
+
+pub const CONN_COMMAND: &[u8] = "COMMAND".as_bytes();
+#[derive(Debug)]
+pub struct ConnCommand;
+
+pub const CONN_DOCS: &[u8] = "DOCS".as_bytes();
+#[derive(Debug)]
+pub struct ConnDocs;
 
 pub const PING: &[u8] = "PING".as_bytes();
 #[derive(Debug)]

@@ -27,6 +27,11 @@ impl RespArray {
     pub fn get(&self, index: usize) -> Option<&RespValue> {
         self.data.get(index)
     }
+
+    pub fn remove(&mut self, index: usize) -> Option<RespValue> {
+        if index >= self.len() {return None;}
+        Some(self.data.remove(index))
+    }
 }
 
 impl<'a> IntoIterator for &'a RespArray {

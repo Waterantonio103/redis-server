@@ -1,6 +1,6 @@
 #![allow(unused)]
 use crate::{
-    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString, UNIMPLEMENTED}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo}, response_builder::ResponseType::*}
+    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo}, response_builder::ResponseType::*}
 };
 
 //take original respvalue and packaged command and build based on that
@@ -19,6 +19,7 @@ pub enum ResponseType {
     Simple,
     Error,
     Integer,
+    None,
 }
 
 //un-serialized response type
@@ -39,6 +40,10 @@ impl Response {
             RespValue::Int(_) => Response { data, response_type: Integer },
         }
         
+    }
+
+    pub fn new_explicit(data: RespValue, response_type: ResponseType) -> Self {
+        Self { data, response_type }
     }
 
     //temporary fn
@@ -68,7 +73,9 @@ pub fn build_response(input: &RespValue) -> Result<Vec<Response>, AssignError> {
     if let RespValue::Array(array) = input {
         // dbg!(pkg_resp_val(input));
         let mut pkg = pkg_resp_val(input);
+        // dbg!(&pkg);
         correct_array_structure(&mut pkg);
+        // dbg!(&pkg);
         Ok(handle_cmdwrap(pkg, array)?)
     } else {
         Err(AssignError::InvalidStructure)
@@ -80,7 +87,7 @@ fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray) -> Result<Ve
     match cmd_wrap {
         CommandWrapper::Array(inner_arr) => { responses.extend(handle_array(inner_arr, resp_array)?); },
         CommandWrapper::Cmd(cmd) => {
-            responses.push(handle_cmd(cmd, resp_array)?);
+            responses.push(handle_cmd(cmd, resp_array, 0)?);
         },
         CommandWrapper::Ignore => { return Err(AssignError::InvalidEncoding); },
     }
@@ -90,12 +97,12 @@ fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray) -> Result<Ve
 //handling array input by iterating and extending
 fn handle_array(cmd_array: CommandArray, resp_array: &RespArray) -> Result<Vec<Response>, AssignError> {
     let mut responses: Vec<Response> = Vec::new();
-    for cmd_wrap in cmd_array.into_iter() {
+    for (location ,cmd_wrap) in cmd_array.into_iter().enumerate() {
         // dbg!(&cmd_wrap);
         match cmd_wrap {
             CommandWrapper::Array(inner_arr) => { responses.extend(handle_array(inner_arr, resp_array)?); },
             CommandWrapper::Cmd(cmd) => {
-                responses.push(handle_cmd(cmd, resp_array)?);
+                responses.push(handle_cmd(cmd, resp_array, location)?);
             },
             CommandWrapper::Ignore => { return Err(AssignError::InvalidEncoding); },
         }
@@ -104,17 +111,51 @@ fn handle_array(cmd_array: CommandArray, resp_array: &RespArray) -> Result<Vec<R
 }
 
 //logic for building responses based on command
-fn handle_cmd(cmd: CommandType, resp_array: &RespArray) -> Result<Response, AssignError> {
+fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
+    //passing the index to grab the correct unknown command since no mutable access :( 
     match cmd {
+        CommandType::ConnCommand => {return Ok(Response::new(RespValue::Array(RespArray::new(&[]))))},
+        CommandType::ConnDocs => {return Ok(Response::new_explicit(RespValue::Int(0), ResponseType::None))},
         CommandType::Ping => { return Ok(Response::new(RespValue::SmplStr(SimpleString::new("PONG".as_bytes())))); },
         CommandType::Echo => {
             //build response type from echo
-            return Ok(Response::from_blk_str(Echo::from_array(resp_array)?.data_clone()));
+            match Echo::from_array(resp_array) {
+                Ok(echo) => {
+                    return Ok(Response::from_blk_str(echo.data_clone()));
+                },
+                Err(e) => {
+                    if let Some(unknown) = resp_array.get(index) {
+                        let unknown_cmd = match unknown {
+                            RespValue::BlkStr(b) => {b.data()},
+                            RespValue::SmplStr(s) => {s.data()},
+                            _ => {return Err(AssignError::InvalidEncoding)}
+                        };
+                        let msg = [b"wrong number of arguments for '", unknown_cmd, b"' command"].concat();
+                        return Ok(
+                            Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
+                        )
+                    } else {
+                        return Err(e);
+                    }
+                },
+            }
         },
         CommandType::None => {
-            return Ok(
-                Response::from_err(RespError::new(RespErrorCode::ERR, b"unknown command '<cmd_to_be_placed>'"))
-            )
+            if let Some(unknown) = resp_array.get(index) {
+                //get unknown entered command and add it to err msg
+                let unknown_cmd = match unknown {
+                    RespValue::BlkStr(b) => {b.data()},
+                    RespValue::SmplStr(s) => {s.data()},
+                    _ => {return Err(AssignError::InvalidEncoding)}
+                };
+                //build error message containing inputted invalid command
+                let msg = [b"unknown command '", unknown_cmd, b"'"].concat();
+                return Ok(
+                    Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
+                )
+            } else {
+                return Err(AssignError::InvalidStructure);
+            }
         },
     }
 }
@@ -128,12 +169,16 @@ fn correct_array_structure(input: &mut CommandWrapper) {
             CommandWrapper::Array(_) => { correct_array_structure(first_element); },
             CommandWrapper::Cmd(cmd) => {
                 match cmd {
-                    CommandType::Echo => { 
-                        for index in 0..array.len() {
-                            if index == 0 { continue; }
-                            array.remove(array.len() - index);
+                    CommandType::ConnCommand => {
+                        for index in (1..array.len()).rev() {
+                            array.remove(index);
                         } 
-                },
+                    },
+                    CommandType::Echo => { 
+                        for index in (1..array.len()).rev() {
+                            array.remove(index);
+                        } 
+                    },
                     _ => {},
                 }
             }
@@ -186,6 +231,20 @@ mod tests {
 
         let result = handle_array(cmd_array, &resp_array)?;
         println!("{result:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn test_err_building() -> Result<(), AssignError> {
+        let input = RespArray::new(
+            &[
+                RespValue::BlkStr(BulkString::new(
+                    b"bingus"
+                ))
+            ]
+        );
+        let output = handle_cmd(CommandType::None, &input, 0)?;
+        println!("{output:?}");
         Ok(())
     }
 }
