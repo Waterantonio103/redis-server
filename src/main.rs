@@ -5,7 +5,7 @@ mod commands;
 mod datastore;
 use std::io::{self, Read, Write};
 use tokio::{io::AsyncWriteExt, net::{TcpListener, TcpStream}};
-use crate::{codec::{decode::parse, encode::response_bytes}, commands::response_builder::{ResponseType, build_response}};
+use crate::{codec::{decode::{RespValue, parse}, encode::response_bytes}, commands::response_builder::{ResponseType, build_response}, datastore::logic::Container};
 use crate::codec::resp_types::*;
 
 #[tokio::main]
@@ -18,6 +18,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tokio::spawn(async move {
             //512 byte buffer to store inputs
             let mut buffer: [u8; 512] = [0; 512];
+            let mut container: Container<BulkString, RespValue> = Container::init(10);
             loop {
                 match stream.readable().await {
                     Ok(_) => {

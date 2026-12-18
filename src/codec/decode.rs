@@ -15,7 +15,7 @@ pub const HYPHEN: u8 = 45;
 pub const COLON: u8 = 58;
 pub const SPACE: u8 = 32;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RespValue {
     Array(RespArray),
     BlkStr(BulkString),

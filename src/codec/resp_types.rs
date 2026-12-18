@@ -6,7 +6,7 @@ use crate::codec::decode::RespValue;
 
 // pub trait Resp{}
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RespArray {
     data: Vec<RespValue>,
     length: usize,
@@ -56,7 +56,7 @@ impl<'a> IntoIterator for &'a RespArray {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BulkString {
     data: Vec<u8>,
     length: usize,
@@ -80,7 +80,7 @@ impl BulkString {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SimpleString {
     data: Vec<u8>,
 }
@@ -98,7 +98,7 @@ impl SimpleString {
 #[deprecated(note="Err codes need to be worked on")]
 pub const UNIMPLEMENTED: [u8; 13] = [85,110,105,109,112,108,101,109,101,110,116,101,100];
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RespError {
     code: Vec<u8>,
     msg: Vec<u8>,
