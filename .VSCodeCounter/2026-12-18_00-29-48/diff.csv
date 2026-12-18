@@ -1,0 +1,9 @@
+"filename", "language", "Markdown", "Rust", "comment", "blank", "total"
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/COMMAND_ADD_GUIDE.md", "Markdown", 1, 0, 0, 0, 1
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/encode.rs", "Rust", 0, 55, 1, 5, 61
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/resp_types.rs", "Rust", 0, 13, 2, 3, 18
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/command_types.rs", "Rust", 0, 54, 3, 9, 66
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/response_builder.rs", "Rust", 0, 88, 8, 5, 101
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/datastore/mod.rs", "Rust", 0, 0, 0, 1, 1
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/main.rs", "Rust", 0, 8, -3, 0, 5
+"Total", "-", 1, 218, 11, 23, 253

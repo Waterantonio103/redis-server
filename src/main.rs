@@ -2,6 +2,7 @@
 
 mod codec;
 mod commands;
+mod datastore;
 use std::io::{self, Read, Write};
 use tokio::{io::AsyncWriteExt, net::{TcpListener, TcpStream}};
 use crate::{codec::{decode::parse, encode::response_bytes}, commands::response_builder::{ResponseType, build_response}};

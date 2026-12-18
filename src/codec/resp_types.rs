@@ -4,16 +4,22 @@ use winnow::error::ContextError;
 
 use crate::codec::decode::RespValue;
 
+// pub trait Resp{}
+
 #[derive(Debug, Clone)]
 pub struct RespArray {
     data: Vec<RespValue>,
     length: usize,
 }
-
+// impl Resp for RespArray{}
 impl RespArray {
     //add logic to check length is correct, be sure to do this everywhere son
     pub fn new(data: &[RespValue]) -> Self {
         Self { data: data.to_vec(), length: data.len() }
+    }
+
+    pub fn from_vec(data: Vec<RespValue>) -> Self {
+        Self { length: data.len(), data }
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &RespValue> {
@@ -26,6 +32,13 @@ impl RespArray {
 
     pub fn get(&self, index: usize) -> Option<&RespValue> {
         self.data.get(index)
+    }
+
+    pub fn subslice(&self, range: (usize,usize)) -> Option<&[RespValue]> {
+        let min = std::cmp::min(range.0, range.1);
+        let max = std::cmp::max(range.0, range.1);
+        if min>=self.data.len() || max>=self.data.len() {return None;}
+        Some(&self.data[min..max])
     }
 
     pub fn remove(&mut self, index: usize) -> Option<RespValue> {

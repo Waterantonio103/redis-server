@@ -1,6 +1,6 @@
 #![allow(unused)]
 use crate::{
-    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo}, response_builder::ResponseType::*}
+    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, Set}, response_builder::ResponseType::*}
 };
 
 //take original respvalue and packaged command and build based on that
@@ -50,6 +50,10 @@ impl Response {
     #[deprecated(note="temporary placeholder function -- to be replaced")]
     pub fn empty() -> Self {
         Response { data: RespValue::Int(0), response_type: ResponseType::Integer }
+    }
+
+    pub fn from_array(input: RespArray) -> Self {
+        Response::new(RespValue::Array(input))
     }
 
     pub fn from_blk_str(input: BulkString) -> Self {
@@ -114,48 +118,47 @@ fn handle_array(cmd_array: CommandArray, resp_array: &RespArray) -> Result<Vec<R
 fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
     //passing the index to grab the correct unknown command since no mutable access :( 
     match cmd {
+        //---
+        //These are temporary and need to be edited in the future
         CommandType::ConnCommand => {return Ok(Response::new(RespValue::Array(RespArray::new(&[]))))},
         CommandType::ConnDocs => {return Ok(Response::new_explicit(RespValue::Int(0), ResponseType::None))},
-        CommandType::Ping => { return Ok(Response::new(RespValue::SmplStr(SimpleString::new("PONG".as_bytes())))); },
+        //---
+        CommandType::Set => {
+            match Set::from_array(resp_array) {
+                Ok(set) => {
+                    return Ok(Response::new(RespValue::SmplStr(SimpleString::new(b"OK"))));
+                },
+                Err(e) => {
+                    cmderror_case_wrong_num_args(resp_array, index, e)
+                }
+            }
+        },
+        CommandType::Get => {
+            match Get::from_array(resp_array) {
+                Ok(get) => {
+                    todo!()
+                },
+                Err(e) => {
+                    cmderror_case_wrong_num_args(resp_array, index, e)
+                }
+            }
+        },
+        CommandType::Ping => {
+            return Ok(Response::new(RespValue::SmplStr(SimpleString::new(b"PONG"))));
+        },
         CommandType::Echo => {
             //build response type from echo
             match Echo::from_array(resp_array) {
                 Ok(echo) => {
-                    return Ok(Response::from_blk_str(echo.data_clone()));
+                    return Ok(Response::from_blk_str(echo.clone_to_blkstr()));
                 },
                 Err(e) => {
-                    if let Some(unknown) = resp_array.get(index) {
-                        let unknown_cmd = match unknown {
-                            RespValue::BlkStr(b) => {b.data()},
-                            RespValue::SmplStr(s) => {s.data()},
-                            _ => {return Err(AssignError::InvalidEncoding)}
-                        };
-                        let msg = [b"wrong number of arguments for '", unknown_cmd, b"' command"].concat();
-                        return Ok(
-                            Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
-                        )
-                    } else {
-                        return Err(e);
-                    }
+                    cmderror_case_wrong_num_args(resp_array, index, e)
                 },
             }
         },
         CommandType::None => {
-            if let Some(unknown) = resp_array.get(index) {
-                //get unknown entered command and add it to err msg
-                let unknown_cmd = match unknown {
-                    RespValue::BlkStr(b) => {b.data()},
-                    RespValue::SmplStr(s) => {s.data()},
-                    _ => {return Err(AssignError::InvalidEncoding)}
-                };
-                //build error message containing inputted invalid command
-                let msg = [b"unknown command '", unknown_cmd, b"'"].concat();
-                return Ok(
-                    Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
-                )
-            } else {
-                return Err(AssignError::InvalidStructure);
-            }
+            cmderror_case_unknown_cmd(resp_array, index)
         },
     }
 }
@@ -174,6 +177,11 @@ fn correct_array_structure(input: &mut CommandWrapper) {
                             array.remove(index);
                         } 
                     },
+                    CommandType::Set => {
+                        for index in (1..array.len()).rev() {
+                            array.remove(index);
+                        } 
+                    }
                     CommandType::Echo => { 
                         for index in (1..array.len()).rev() {
                             array.remove(index);
@@ -184,6 +192,40 @@ fn correct_array_structure(input: &mut CommandWrapper) {
             }
             CommandWrapper::Ignore => {},
         }
+    }
+}
+
+fn cmderror_case_wrong_num_args(resp_array: &RespArray, index: usize, e: AssignError ) -> Result<Response, AssignError> {
+    if let Some(unknown) = resp_array.get(index) {
+        let unknown_cmd = match unknown {
+            RespValue::BlkStr(b) => {b.data()},
+            RespValue::SmplStr(s) => {s.data()},
+            _ => {return Err(AssignError::InvalidEncoding)}
+        };
+        let msg = [b"wrong number of arguments for '", unknown_cmd, b"' command"].concat();
+        return Ok(
+            Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
+        )
+    } else {
+        return Err(e);
+    }
+}
+
+fn cmderror_case_unknown_cmd(resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
+    if let Some(unknown) = resp_array.get(index) {
+        //get unknown entered command and add it to err msg
+        let unknown_cmd = match unknown {
+            RespValue::BlkStr(b) => {b.data()},
+            RespValue::SmplStr(s) => {s.data()},
+            _ => {return Err(AssignError::InvalidEncoding)}
+        };
+        //build error message containing inputted invalid command
+        let msg = [b"unknown command '", unknown_cmd, b"'"].concat();
+        return Ok(
+            Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
+        )
+    } else {
+        return Err(AssignError::InvalidStructure);
     }
 }
 

@@ -1,0 +1,20 @@
+"filename", "language", "TOML", "Markdown", "YAML", "Shell Script", "Rust", "comment", "blank", "total"
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/.codecrafters/compile.sh", "Shell Script", 0, 0, 0, 2, 0, 7, 3, 12
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/.codecrafters/run.sh", "Shell Script", 0, 0, 0, 2, 0, 7, 3, 12
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/COMMAND_ADD_GUIDE.md", "Markdown", 0, 9, 0, 0, 0, 0, 0, 9
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/Cargo.lock", "TOML", 408, 0, 0, 0, 0, 2, 58, 468
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/Cargo.toml", "TOML", 11, 0, 0, 0, 0, 0, 2, 13
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/README.md", "Markdown", 0, 0, 0, 0, 0, 0, 1, 1
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/codecrafters.yml", "YAML", 0, 0, 2, 0, 0, 8, 2, 12
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/decode.rs", "Rust", 0, 0, 0, 0, 282, 10, 61, 353
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/encode.rs", "Rust", 0, 0, 0, 0, 183, 8, 26, 217
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/mod.rs", "Rust", 0, 0, 0, 0, 3, 0, 0, 3
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/codec/resp_types.rs", "Rust", 0, 0, 0, 0, 108, 4, 30, 142
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/cmd_packager.rs", "Rust", 0, 0, 0, 0, 101, 8, 21, 130
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/command_types.rs", "Rust", 0, 0, 0, 0, 88, 5, 16, 109
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/mod.rs", "Rust", 0, 0, 0, 0, 3, 0, 0, 3
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/commands/response_builder.rs", "Rust", 0, 0, 0, 0, 245, 21, 26, 292
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/datastore/mod.rs", "Rust", 0, 0, 0, 0, 0, 0, 1, 1
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/src/main.rs", "Rust", 0, 0, 0, 0, 53, 4, 4, 61
+"/home/Waterantonio103/Documents/VSCODE/code/codecrafters-redis-rust/your_program.sh", "Shell Script", 0, 0, 0, 6, 0, 15, 4, 25
+"Total", "-", 419, 9, 2, 10, 1066, 99, 258, 1863

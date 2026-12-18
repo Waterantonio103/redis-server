@@ -10,12 +10,14 @@ pub enum CommandType {
     ConnCommand,
     ConnDocs,
     //
+    Set,
+    Get,
     Ping,
     Echo,
     None,
 }
 //must add here too
-pub const COMMANDS: [&[u8]; 4] = [CONN_COMMAND, CONN_DOCS,PING,ECHO];
+pub const COMMANDS: [&[u8]; 6] = [CONN_COMMAND,CONN_DOCS,SET,GET,PING,ECHO];
 
 pub const CONN_COMMAND: &[u8] = "COMMAND".as_bytes();
 #[derive(Debug)]
@@ -24,6 +26,57 @@ pub struct ConnCommand;
 pub const CONN_DOCS: &[u8] = "DOCS".as_bytes();
 #[derive(Debug)]
 pub struct ConnDocs;
+
+pub const SET: &[u8] = "SET".as_bytes();
+#[derive(Debug)]
+pub struct Set<'a> {
+    key: &'a BulkString,
+    value: &'a BulkString,
+}
+
+impl<'a> Set<'a> {
+    pub fn new(key: &'a BulkString, value: &'a BulkString) -> Self {
+        Self { key, value }
+    }
+
+    pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
+        if array.len() != 3 {return Err(AssignError::InvalidStructure);}
+        let key_val = array.subslice((1,2)).unwrap();
+        if let (RespValue::BlkStr(key), RespValue::BlkStr(val)) = (&key_val[0], &key_val[1]) {
+            return Ok(Self::new(key, val));
+        } else {
+            return Err(AssignError::InvalidEncoding)
+        }
+    }
+
+    pub fn clone_to_array(&self) -> RespArray {
+        RespArray::from_vec(vec![
+            RespValue::BlkStr(self.key.clone()), 
+            RespValue::BlkStr(self.value.clone())
+            ]
+        )
+    }
+}
+
+pub const GET: &[u8] = "GET".as_bytes();
+#[derive(Debug)]
+pub struct Get<'a> {
+    key: &'a BulkString,
+}
+
+impl<'a> Get<'a> {
+    pub fn new(key: &'a BulkString) -> Self {
+        Self { key }
+    }
+
+    pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
+        if array.len() != 2 { return Err(AssignError::InvalidStructure) }
+		match array.get(1).unwrap() {
+			RespValue::BlkStr(str) => Ok(Self::new(str)),
+			_ => Err(AssignError::InvalidEncoding),
+		}
+    }
+}
 
 pub const PING: &[u8] = "PING".as_bytes();
 #[derive(Debug)]
@@ -49,7 +102,7 @@ impl<'a> Echo<'a> {
 		}
     }
 
-    pub fn data_clone(self) -> BulkString {
+    pub fn clone_to_blkstr(self) -> BulkString {
         self.msg.clone()
     }
 }
