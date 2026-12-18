@@ -3,7 +3,7 @@
 use crate::{
     codec::{
         decode::RespValue::{self, Array, BlkStr, Error, Int, SmplStr}, resp_types::{BulkString, RespArray, RespError, SimpleString}
-    }, commands::command_types::{COMMANDS, CONN_COMMAND, CONN_DOCS, CommandType, ECHO, Echo, PING, Ping}
+    }, commands::command_types::{COMMANDS, CONN_COMMAND, CONN_DOCS, CommandType, ECHO, Echo, GET, PING, Ping, SET}
 };
 
 //get a respvalue -> match it to decompose -> match first inputs -> redirect to logic
@@ -86,6 +86,8 @@ fn pkg_blk_str(input: &BulkString) -> CommandWrapper {
                 //be sure to update this when new commands come
                 CONN_COMMAND => { command = CommandType::ConnCommand },
                 CONN_DOCS => { command = CommandType::ConnDocs },
+                SET => { command = CommandType::Set },
+                GET => { command = CommandType::Get },
                 PING => { command = CommandType::Ping; },
                 ECHO => { command = CommandType::Echo; },
                 _ => {},

@@ -2,9 +2,12 @@
 
 use std::ops::{Div, Mul};
 
-use crate::{codec::{decode::{ASTERISK, COLON, CR, CRLF, DOLLAR, HYPHEN, LF, PLUS, RespValue, SPACE}, resp_types::RespArray}, commands::response_builder::{Response, ResponseType}};
+use crate::{codec::{decode::{ASTERISK, COLON, CR, CRLF, DOLLAR, HYPHEN, LF, PLUS, RespValue, SPACE}, resp_types::RespArray}, commands::response_builder::{NULL, Response, ResponseType::{self, Null}}};
 
 pub fn response_bytes(response: Response) -> Vec<u8> {
+    if matches!(response.resp_type(), Null) {
+        return encode_blk(NULL, 0);
+    }
     response_dispatcher(response.data())
 }
 
@@ -31,9 +34,13 @@ fn encode_array(input_array: &RespArray) -> Vec<u8> {
 
 fn encode_blk(data: &[u8], length: usize) -> Vec<u8> {
     //sequence : $<length>CRLF<data>CRLF
-
+    //special case : "NULL" + length = 0 means Null Bulkstring
     //add header
     let mut blk_str = vec![DOLLAR];
+    if data == NULL && length == 0 {
+        blk_str.extend([b"-1", &CRLF].into_iter().flatten());
+        return blk_str;
+    }
     //add digits, using per digit to account for u8 width limits
     add_digits(length, &mut blk_str);
     //extend string with data and boundaries

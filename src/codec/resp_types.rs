@@ -36,8 +36,9 @@ impl RespArray {
 
     pub fn subslice(&self, range: (usize,usize)) -> Option<&[RespValue]> {
         let min = std::cmp::min(range.0, range.1);
-        let max = std::cmp::max(range.0, range.1);
-        if min>=self.data.len() || max>=self.data.len() {return None;}
+        let max = std::cmp::max(range.0, range.1) + 1;
+        if min>=self.data.len() || max>self.data.len() {return None;}
+        // dbg!(&self.data[min..max]);
         Some(&self.data[min..max])
     }
 

@@ -29,7 +29,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             match parse(&mut input) {
                                 Ok(parsed) => {
                                     println!("{parsed:?}");
-                                    match build_response(&parsed) {
+                                    match build_response(&parsed, &mut container) {
                                         Ok(responses) => {
                                             println!("{responses:?}");
                                             for response in responses {

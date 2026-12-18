@@ -39,6 +39,14 @@ impl<'a> Set<'a> {
         Self { key, value }
     }
 
+    pub fn key_owned(&self) -> BulkString {
+        self.key.to_owned()
+    }
+
+    pub fn value_owned(&self) -> BulkString {
+        self.value.to_owned()
+    }
+
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         if array.len() != 3 {return Err(AssignError::InvalidStructure);}
         let key_val = array.subslice((1,2)).unwrap();
@@ -67,6 +75,10 @@ pub struct Get<'a> {
 impl<'a> Get<'a> {
     pub fn new(key: &'a BulkString) -> Self {
         Self { key }
+    }
+
+    pub fn key(&self) -> &'a BulkString {
+        self.key
     }
 
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
