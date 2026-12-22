@@ -1,0 +1,7 @@
+"filename", "language", "Rust", "comment", "blank", "total"
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/decode.rs", "Rust", 7, 1, 1, 9
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs", "Rust", 13, 1, 4, 18
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs", "Rust", 57, 3, 6, 66
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs", "Rust", 37, 3, 5, 45
+"/home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs", "Rust", 5, 0, 3, 8
+"Total", "-", 119, 8, 19, 146

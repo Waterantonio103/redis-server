@@ -1,17 +1,25 @@
 //associated resp types
 
+use std::str::FromStr;
+
 use winnow::error::ContextError;
 
 use crate::codec::decode::RespValue;
 
-// pub trait Resp{}
+//enum for parsing errors when converting blkstr's and smplstr's
+#[derive(Debug)]
+pub enum ParseError<E> {
+    Utf8(std::str::Utf8Error),
+    Value(E),
+    InvalidStructure
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RespArray {
     data: Vec<RespValue>,
     length: usize,
 }
-// impl Resp for RespArray{}
+
 impl RespArray {
     //add logic to check length is correct, be sure to do this everywhere son
     pub fn new(data: &[RespValue]) -> Self {
@@ -79,6 +87,11 @@ impl BulkString {
     pub fn len(&self) -> usize {
         self.length
     }
+
+    pub fn parse<T: FromStr>(&self) -> Result<T, ParseError<T::Err>> {
+        //possible errors are invalid utf8 and invalid conversion error
+        str::from_utf8(&self.data).map_err(ParseError::Utf8)?.parse::<T>().map_err(ParseError::Value)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -93,6 +106,11 @@ impl SimpleString {
 
     pub fn data(&self) -> &[u8] {
         &self.data
+    }
+
+    pub fn parse<T: FromStr>(&self) -> Result<T, ParseError<T::Err>> {
+        //possible errors are invalid utf8 and invalid conversion error
+        str::from_utf8(&self.data).map_err(ParseError::Utf8)?.parse::<T>().map_err(ParseError::Value)
     }
 }
 

@@ -1,6 +1,8 @@
 #![allow(unused)]
+use std::time::Instant;
+
 use crate::{
-    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, Set}, response_builder::ResponseType::*}, datastore::logic::Container
+    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, Set}, response_builder::ResponseType::*}, datastore::logic::{Datastore, Entry}
 };
 
 //take original respvalue and packaged command and build based on that
@@ -8,9 +10,17 @@ use crate::{
 #[derive(Debug)]
 pub enum AssignError {
     UnknownCommand,
-    InvalidEncoding,
+    InvalidEncoding(EncodingError),
     InvalidStructure,
 }
+
+#[derive(Debug)]
+pub enum EncodingError {
+    NotANumber,
+    NotACommand,
+    WrongRespType,
+}   
+
 pub const NULL: &[u8] = b"NULL";
 #[derive(Debug)]
 pub enum ResponseType {
@@ -54,7 +64,7 @@ impl Response {
     }
 
     pub fn nullblk() -> Self {
-        Self { data: RespValue::Int(0), response_type: Null }
+        Self { data: RespValue::Int(-1), response_type: Null }
     }
 
     pub fn from_array(input: RespArray) -> Self {
@@ -78,7 +88,7 @@ impl Response {
     }
 }
 
-pub fn build_response(input: &RespValue, storage: &mut Container<BulkString, RespValue>) -> Result<Vec<Response>, AssignError> {
+pub fn build_response(input: &RespValue, storage: &mut Datastore<BulkString>) -> Result<Vec<Response>, AssignError> {
     if let RespValue::Array(array) = input {
         // dbg!(pkg_resp_val(input));
         let mut pkg = pkg_resp_val(input);
@@ -91,20 +101,20 @@ pub fn build_response(input: &RespValue, storage: &mut Container<BulkString, Res
     }
 }
 
-fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray, storage: &mut Container<BulkString, RespValue>) -> Result<Vec<Response>, AssignError> {
+fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray, storage: &mut Datastore<BulkString>) -> Result<Vec<Response>, AssignError> {
     let mut responses = Vec::new();
     match cmd_wrap {
         CommandWrapper::Array(inner_arr) => { responses.extend(handle_array(inner_arr, resp_array, storage)?); },
         CommandWrapper::Cmd(cmd) => {
             responses.push(handle_cmd(cmd, resp_array, 0, storage)?);
         },
-        CommandWrapper::Ignore => { return Err(AssignError::InvalidEncoding); },
+        CommandWrapper::Ignore => { return Err(AssignError::InvalidEncoding(EncodingError::NotACommand)); },
     }
     Ok(responses)
 }
 
 //handling array input by iterating and extending
-fn handle_array(cmd_array: CommandArray, resp_array: &RespArray, storage: &mut Container<BulkString, RespValue>) -> Result<Vec<Response>, AssignError> {
+fn handle_array(cmd_array: CommandArray, resp_array: &RespArray, storage: &mut Datastore<BulkString>) -> Result<Vec<Response>, AssignError> {
     let mut responses: Vec<Response> = Vec::new();
     for (location ,cmd_wrap) in cmd_array.into_iter().enumerate() {
         // dbg!(&cmd_wrap);
@@ -113,14 +123,14 @@ fn handle_array(cmd_array: CommandArray, resp_array: &RespArray, storage: &mut C
             CommandWrapper::Cmd(cmd) => {
                 responses.push(handle_cmd(cmd, resp_array, location, storage)?);
             },
-            CommandWrapper::Ignore => { return Err(AssignError::InvalidEncoding); },
+            CommandWrapper::Ignore => { return Err(AssignError::InvalidEncoding(EncodingError::NotACommand)); },
         }
     }
     Ok(responses)
 }
 
 //logic for building responses based on command
-fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &mut Container<BulkString, RespValue>) -> Result<Response, AssignError> {
+fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &mut Datastore<BulkString>) -> Result<Response, AssignError> {
     //passing the index to grab the correct unknown command since no mutable access :( 
     match cmd {
         //---
@@ -131,27 +141,37 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
         CommandType::Set => {
             match Set::from_array(resp_array) {
                 Ok(set) => {
-                    storage.write(set.key_owned(), RespValue::BlkStr(set.value_owned()));
+                    if let Some(duration) = set.time_from_args() {
+                        storage.write(set.key_owned(), Entry::new(RespValue::BlkStr(set.value_owned()), Some(Instant::now() + duration)));
+                    } else {
+                        storage.write(set.key_owned(), Entry::new(RespValue::BlkStr(set.value_owned()), Option::None));
+                    }
                     return Ok(Response::new(RespValue::SmplStr(SimpleString::new(b"OK"))));
                 },
                 Err(e) => {
-                    cmderror_case_wrong_num_args(resp_array, index, e)
+                    match e {
+                        AssignError::InvalidStructure => cmderror_case_wrong_num_args(resp_array, index),
+                        AssignError::InvalidEncoding(e) => cmderror_case_encoding_issue(resp_array, index, e),
+                        AssignError::UnknownCommand => cmderror_case_unknown_cmd(resp_array, index),
+                    }
                 }
             }
         },
         CommandType::Get => {
             match Get::from_array(resp_array) {
                 Ok(get) => {
-                    if let Some(value) = storage.read(get.key()) {
+                    if let Some(entry) = storage.read(get.key()) {
+                        //check if expired
+                        if entry.is_expired() { return Ok(Response::nullblk()); }
                         //cloning here
-                        return Ok(Response::new(value.to_owned()));
+                        return Ok(Response::new(entry.value()));
                     } else {
                         //send back null blkstr
                         return Ok(Response::nullblk());
                     }
                 },
                 Err(e) => {
-                    cmderror_case_wrong_num_args(resp_array, index, e)
+                    cmderror_case_wrong_num_args(resp_array, index)
                 }
             }
         },
@@ -165,7 +185,7 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                     return Ok(Response::from_blk_str(echo.clone_to_blkstr()));
                 },
                 Err(e) => {
-                    cmderror_case_wrong_num_args(resp_array, index, e)
+                    cmderror_case_wrong_num_args(resp_array, index)
                 },
             }
         },
@@ -210,19 +230,19 @@ fn remove_trailing(array: &mut CommandArray) {
     } 
 }
 
-fn cmderror_case_wrong_num_args(resp_array: &RespArray, index: usize, e: AssignError ) -> Result<Response, AssignError> {
+fn cmderror_case_wrong_num_args(resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
     if let Some(unknown) = resp_array.get(index) {
         let unknown_cmd = match unknown {
             RespValue::BlkStr(b) => {b.data()},
             RespValue::SmplStr(s) => {s.data()},
-            _ => {return Err(AssignError::InvalidEncoding)}
+            _ => {return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType))}
         };
         let msg = [b"wrong number of arguments for '", unknown_cmd, b"' command"].concat();
         return Ok(
             Response::from_err(RespError::new(RespErrorCode::ERR, &msg))
         )
     } else {
-        return Err(e);
+        return Err(AssignError::InvalidStructure);
     }
 }
 
@@ -232,7 +252,7 @@ fn cmderror_case_unknown_cmd(resp_array: &RespArray, index: usize) -> Result<Res
         let unknown_cmd = match unknown {
             RespValue::BlkStr(b) => {b.data()},
             RespValue::SmplStr(s) => {s.data()},
-            _ => {return Err(AssignError::InvalidEncoding)}
+            _ => {return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType))}
         };
         //build error message containing inputted invalid command
         let msg = [b"unknown command '", unknown_cmd, b"'"].concat();
@@ -241,6 +261,39 @@ fn cmderror_case_unknown_cmd(resp_array: &RespArray, index: usize) -> Result<Res
         )
     } else {
         return Err(AssignError::InvalidStructure);
+    }
+}
+
+fn cmderror_case_server_encoding_issue() -> Result<Response, AssignError> {
+    //build error message containing inputted invalid command
+    return Ok(
+        Response::from_err(RespError::new(RespErrorCode::ERR, "server encountered encoding issue".as_bytes()))
+    )
+}
+
+fn cmderror_case_not_a_number(resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
+    if let Some(unknown) = resp_array.get(index+3) {
+        //get unknown entered command and add it to err msg
+        let unknown_cmd = match unknown {
+            RespValue::BlkStr(b) => {b.data()},
+            RespValue::SmplStr(s) => {s.data()},
+            _ => {return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType))}
+        };
+        //build error message containing inputted invalid command
+        let msg = [b"argument '", unknown_cmd, b"' expects a number"].concat();
+        return Ok(
+            Response::from_err(RespError::new(RespErrorCode::WRONGTYPE, &msg))
+        )
+    } else {
+        return Err(AssignError::InvalidStructure);
+    }
+}
+
+fn cmderror_case_encoding_issue(resp_array: &RespArray, index: usize, e: EncodingError) -> Result<Response, AssignError> {
+    match e {
+        EncodingError::NotACommand => {cmderror_case_unknown_cmd(resp_array, index)},
+        EncodingError::NotANumber => {cmderror_case_not_a_number(resp_array, index)},
+        EncodingError::WrongRespType => {cmderror_case_server_encoding_issue()} 
     }
 }
 
@@ -271,7 +324,7 @@ mod tests {
 
     #[test]
     fn test_array_handler() -> Result<(), AssignError> {
-        let mut storage: Container<BulkString, RespValue> = Container::new();
+        let mut storage: Datastore<BulkString> = Datastore::new();
         let cmd_array = CommandArray::new(
             vec![
                 CommandWrapper::Array(CommandArray::new(
@@ -294,7 +347,7 @@ mod tests {
 
     #[test]
     fn test_err_building() -> Result<(), AssignError> {
-        let mut storage: Container<BulkString, RespValue> = Container::new();
+        let mut storage: Datastore<BulkString> = Datastore::new();
         let input = RespArray::new(
             &[
                 RespValue::BlkStr(BulkString::new(

@@ -1,8 +1,8 @@
 #![allow(unused)]
-use std::ops::{Mul, Neg};
+use std::{ops::{Mul, Neg}, str::FromStr};
 use winnow::{ModalResult, Parser, ascii::digit1, combinator::{opt, peek}, error::{ContextError, ErrMode, StrContext, StrContextValue}, stream::ToUsize, token::{self, any, one_of, take, take_until}};
 use RespValue::*;
-use crate::codec::{decode::Sign::{Minus, Plus}, resp_types::{CODE_ERR, CODE_WRGTYPE, RespErrorCode}};
+use crate::codec::{decode::Sign::{Minus, Plus}, resp_types::{CODE_ERR, CODE_WRGTYPE, ParseError, RespErrorCode}};
 use crate::codec::resp_types::{BulkString, RespArray, SimpleString, RespError};
 
 pub const CRLF: [u8; 2] = [CR,LF];
@@ -29,6 +29,15 @@ impl RespValue {
         match self {
             Array(a) => { Some(a.iter()) },
             _ => { None },
+        }
+    }
+
+    pub fn parse<T: FromStr>(&self) -> Result<T, ParseError<T::Err>> {
+        //possible errors are invalid utf8 and invalid conversion error
+        match self {
+            BlkStr(b) => b.parse::<T>(),
+            SmplStr(s) => s.parse::<T>(),
+            _ => Err(ParseError::InvalidStructure)
         }
     }
 }

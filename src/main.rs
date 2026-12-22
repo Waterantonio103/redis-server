@@ -5,20 +5,19 @@ mod commands;
 mod datastore;
 use std::io::{self, Read, Write};
 use tokio::{io::AsyncWriteExt, net::{TcpListener, TcpStream}};
-use crate::{codec::{decode::{RespValue, parse}, encode::response_bytes}, commands::response_builder::{ResponseType, build_response}, datastore::logic::Container};
+use crate::{codec::{decode::{RespValue, parse}, encode::response_bytes}, commands::response_builder::{ResponseType, build_response}, datastore::logic::Datastore};
 use crate::codec::resp_types::*;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     //bind server addr
     let listener = TcpListener::bind("127.0.0.1:6379").await.unwrap();
-    
     //loop to handle client-conn
     while let Ok((mut stream, _socket)) = listener.accept().await {
         tokio::spawn(async move {
             //512 byte buffer to store inputs
             let mut buffer: [u8; 512] = [0; 512];
-            let mut container: Container<BulkString, RespValue> = Container::init(10);
+            let mut ds: Datastore<BulkString> = Datastore::init(10);
             loop {
                 match stream.readable().await {
                     Ok(_) => {
@@ -29,7 +28,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             match parse(&mut input) {
                                 Ok(parsed) => {
                                     println!("{parsed:?}");
-                                    match build_response(&parsed, &mut container) {
+                                    match build_response(&parsed, &mut ds) {
                                         Ok(responses) => {
                                             println!("{responses:?}");
                                             for response in responses {
