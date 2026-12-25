@@ -6,6 +6,10 @@ use winnow::error::ContextError;
 
 use crate::codec::decode::RespValue;
 
+pub trait Resp {
+    fn data(&self) -> &[u8];
+}
+
 //enum for parsing errors when converting blkstr's and smplstr's
 #[derive(Debug)]
 pub enum ParseError<E> {
@@ -42,6 +46,19 @@ impl RespArray {
         self.data.get(index)
     }
 
+    /// Get subslice of RespArray type , range is inclusive
+    /// 
+    /// #Example:
+    ///
+    /// ```
+    /// let array: RespArray = RespArray::new(&[
+    ///     RespValue::SmplStr(SimpleString::new(b"Hello")), 
+    ///     RespValue::SmplStr(SimpleString::new(b"What's up?")),
+    ///     RespValue::SmplStr(SimpleString::new(b"Bye"))
+    /// ]);
+    /// let without_greeting = array.subslice((1,2));
+    /// assert_eq!(without_greeting, Some(&[RespValue::SmplStr(SimpleString::new(b"What's up?")),RespValue::SmplStr(SimpleString::new(b"Bye"))]));
+    /// ```
     pub fn subslice(&self, range: (usize,usize)) -> Option<&[RespValue]> {
         let min = std::cmp::min(range.0, range.1);
         let max = std::cmp::max(range.0, range.1) + 1;
@@ -71,6 +88,12 @@ pub struct BulkString {
     length: usize,
 }
 
+impl Resp for BulkString {
+    fn data(&self) -> &[u8] {
+        &self.data
+    }
+}
+
 impl BulkString {
     pub fn new(data: &[u8]) -> Self {
         Self { data: data.to_vec(), length: data.len() }
@@ -97,6 +120,12 @@ impl BulkString {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SimpleString {
     data: Vec<u8>,
+}
+
+impl Resp for SimpleString {
+    fn data(&self) -> &[u8] {
+        &self.data
+    }
 }
 
 impl SimpleString {

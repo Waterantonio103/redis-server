@@ -1,8 +1,8 @@
 #![allow(unused)]
-use std::time::Instant;
+use std::{collections::VecDeque, time::Instant};
 
 use crate::{
-    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, Set}, response_builder::ResponseType::*}, datastore::logic::{Datastore, Entry}
+    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, Lpush, Rpush, Set}, response_builder::ResponseType::*}, datastore::logic::{Datastore, Entry, EntryType, List}
 };
 
 //take original respvalue and packaged command and build based on that
@@ -79,6 +79,13 @@ impl Response {
         Response::new(RespValue::Error(input))
     }
 
+    pub fn from_entrytype(entrytype: EntryType) -> Self {
+        match entrytype {
+            EntryType::RV(val) => Self::new(val),
+            EntryType::LS(_) => Self::from_err(RespError::new(RespErrorCode::WRONGTYPE, b"Operation against a key holding the wrong kind of value")),
+        }
+    }
+
     pub fn data(&self) -> &RespValue {
         &self.data
     }
@@ -142,9 +149,9 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
             match Set::from_array(resp_array) {
                 Ok(set) => {
                     if let Some(duration) = set.time_from_args() {
-                        storage.write(set.key_owned(), Entry::new(RespValue::BlkStr(set.value_owned()), Some(Instant::now() + duration)));
+                        storage.write(set.key_owned(), Entry::new(EntryType::RV(RespValue::BlkStr(set.value_owned())), Some(Instant::now() + duration)));
                     } else {
-                        storage.write(set.key_owned(), Entry::new(RespValue::BlkStr(set.value_owned()), Option::None));
+                        storage.write(set.key_owned(), Entry::new(EntryType::RV(RespValue::BlkStr(set.value_owned())), Option::None));
                     }
                     return Ok(Response::new(RespValue::SmplStr(SimpleString::new(b"OK"))));
                 },
@@ -164,14 +171,14 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                         //check if expired
                         if entry.is_expired() { return Ok(Response::nullblk()); }
                         //cloning here
-                        return Ok(Response::new(entry.value()));
+                        return Ok(Response::from_entrytype(entry.value()));
                     } else {
                         //send back null blkstr
                         return Ok(Response::nullblk());
                     }
                 },
                 Err(e) => {
-                    cmderror_case_wrong_num_args(resp_array, index)
+                    cmderror_master(resp_array, index, e)
                 }
             }
         },
@@ -185,8 +192,114 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                     return Ok(Response::from_blk_str(echo.clone_to_blkstr()));
                 },
                 Err(e) => {
-                    cmderror_case_wrong_num_args(resp_array, index)
+                    cmderror_master(resp_array, index, e)
                 },
+            }
+        },
+        CommandType::Lpush => {
+            match Lpush::from_array(resp_array) {
+                Ok(lpush) => {
+                    if let Some(entry) = storage.read_mut(lpush.list_name()) {
+                        //Branch corresponding to existing key, then checking if key is a list(valid), or not(invalid)
+                        match &mut entry.value_mut() {
+                            EntryType::LS(list) => {
+                                list.lpush(lpush.element());
+                                match list.try_len::<i64>() {
+                                    Ok(len) => {return Ok(Response::new(RespValue::Int(len)))},
+                                    Err(_) => {return Ok(Response::from_err(
+                                        RespError::new(
+                                            RespErrorCode::ERR, 
+                                            b"integer overflow occured"
+                                        )
+                                    ))}
+                                }
+                            },
+                            EntryType::RV(_) => { return Ok(Response::from_err(
+                                RespError::new(
+                                    RespErrorCode::WRONGTYPE, 
+                                    b"operation against a key holding the wrong type of value"
+                                    ))
+                                ); 
+                            },
+                        }
+                    } else {
+                        //Branch corresponding to inexistent list
+                        let key = lpush.list_name();
+                        storage.write(
+                            key.to_owned(),
+                            Entry::new(EntryType::LS(List::new(VecDeque::from([lpush.element()]))), Option::None)
+                        );
+                        if let EntryType::LS(written_list) = storage.read(key).unwrap().value() {
+                            match written_list.try_len::<i64>() {
+                                Ok(len) => {return Ok(Response::new(RespValue::Int(len)))},
+                                Err(_) => {return Ok(Response::from_err(
+                                    RespError::new(
+                                    RespErrorCode::ERR, 
+                                    b"integer overflow occured"
+                                    )
+                                ))}
+                            }
+                        } else {
+                            return Ok(Response::nullblk());
+                        }
+                    } 
+                },
+                Err(e) => {
+                    cmderror_master(resp_array, index, e)
+                }
+            }
+        },
+        CommandType::Rpush => {
+            match Rpush::from_array(resp_array) {
+                Ok(rpush) => {
+                    if let Some(entry) = storage.read_mut(rpush.list_name()) {
+                        //Branch corresponding to existing key, then checking if key is a list(valid), or not(invalid)
+                        match &mut entry.value_mut() {
+                            EntryType::LS(list) => {
+                                list.rpush(rpush.element());
+                                match list.try_len::<i64>() {
+                                    Ok(len) => {return Ok(Response::new(RespValue::Int(len)))},
+                                    Err(_) => {return Ok(Response::from_err(
+                                        RespError::new(
+                                            RespErrorCode::ERR, 
+                                            b"integer overflow occured"
+                                        )
+                                    ))}
+                                }
+                            },
+                            EntryType::RV(_) => { return Ok(Response::from_err(
+                                RespError::new(
+                                    RespErrorCode::WRONGTYPE, 
+                                    b"operation against a key holding the wrong type of value"
+                                    ))
+                                ); 
+                            },
+                        }
+                    } else {
+                        //Branch corresponding to inexistent list
+                        let key = rpush.list_name();
+                        storage.write(
+                            key.to_owned(),
+                            Entry::new(EntryType::LS(List::new(VecDeque::from([rpush.element()]))), Option::None)
+                        );
+                        if let EntryType::LS(written_list) = storage.read(key).unwrap().value() {
+                            match written_list.try_len::<i64>() {
+                                Ok(len) => {return Ok(Response::new(RespValue::Int(len)))},
+                                Err(_) => {return Ok(Response::from_err(
+                                    RespError::new(
+                                    RespErrorCode::ERR, 
+                                    b"integer overflow occured"
+                                    )
+                                ))}
+                            }
+                        } else {
+                            return Ok(Response::nullblk());
+                        }
+                    } 
+                },
+                Err(e) => {
+                    cmderror_master(resp_array, index, e)
+                }
             }
         },
         CommandType::None => {
@@ -216,6 +329,12 @@ fn correct_array_structure(input: &mut CommandWrapper) {
                     CommandType::Echo => { 
                         remove_trailing(array);
                     },
+                    CommandType::Lpush => {
+                        remove_trailing(array);
+                    },
+                    CommandType::Rpush => {
+                        remove_trailing(array);
+                    },
                     _ => {},
                 }
             }
@@ -230,6 +349,30 @@ fn remove_trailing(array: &mut CommandArray) {
     } 
 }
 
+/// top level master function to handle error
+/// 
+/// handles:
+/// ```
+/// AssignError::InvalidEncoding(_)
+/// ```
+/// or defaults to:
+/// ```
+/// cmderror_case_wrong_num_args(_)
+/// ```
+fn cmderror_master(resp_array: &RespArray, index: usize, e: AssignError) -> Result<Response, AssignError> {
+    match e {
+        AssignError::InvalidEncoding(enc) => { cmderror_case_encoding_issue(resp_array, index, enc) },
+        _ => { cmderror_case_wrong_num_args(resp_array, index) }
+    }
+}
+
+/// handle incorrect number of args for arbitrary command
+/// 
+/// #Example:
+/// 
+/// input: GET username bingus
+/// 
+/// output: "wrong number of arguments for 'GET' command"
 fn cmderror_case_wrong_num_args(resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
     if let Some(unknown) = resp_array.get(index) {
         let unknown_cmd = match unknown {
@@ -246,6 +389,13 @@ fn cmderror_case_wrong_num_args(resp_array: &RespArray, index: usize) -> Result<
     }
 }
 
+/// handle unknown command
+/// 
+/// #Example:
+/// 
+/// input: JSET username bingus
+/// 
+/// output: "unknown command 'JSET'"
 fn cmderror_case_unknown_cmd(resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
     if let Some(unknown) = resp_array.get(index) {
         //get unknown entered command and add it to err msg
@@ -264,6 +414,7 @@ fn cmderror_case_unknown_cmd(resp_array: &RespArray, index: usize) -> Result<Res
     }
 }
 
+/// handle special encoding error
 fn cmderror_case_server_encoding_issue() -> Result<Response, AssignError> {
     //build error message containing inputted invalid command
     return Ok(
@@ -271,6 +422,13 @@ fn cmderror_case_server_encoding_issue() -> Result<Response, AssignError> {
     )
 }
 
+/// handle not a number error
+/// 
+/// #Example
+/// 
+/// input: SET username bingus PX fourteen
+/// 
+/// output: "argument 'PX' expects a number"
 fn cmderror_case_not_a_number(resp_array: &RespArray, index: usize) -> Result<Response, AssignError> {
     if let Some(unknown) = resp_array.get(index+3) {
         //get unknown entered command and add it to err msg
@@ -289,6 +447,9 @@ fn cmderror_case_not_a_number(resp_array: &RespArray, index: usize) -> Result<Re
     }
 }
 
+/// handle encoding error
+/// 
+/// maps to other error cases
 fn cmderror_case_encoding_issue(resp_array: &RespArray, index: usize, e: EncodingError) -> Result<Response, AssignError> {
     match e {
         EncodingError::NotACommand => {cmderror_case_unknown_cmd(resp_array, index)},

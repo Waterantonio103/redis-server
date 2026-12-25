@@ -1,0 +1,21 @@
+"filename", "language", "Markdown", "TOML", "Shell Script", "YAML", "Rust", "comment", "blank", "total"
+"/home/Waterantonio103/Documents/Code/redis-server/.codecrafters/compile.sh", "Shell Script", 0, 0, 2, 0, 0, 7, 3, 12
+"/home/Waterantonio103/Documents/Code/redis-server/.codecrafters/run.sh", "Shell Script", 0, 0, 2, 0, 0, 7, 3, 12
+"/home/Waterantonio103/Documents/Code/redis-server/COMMAND_ADD_GUIDE.md", "Markdown", 9, 0, 0, 0, 0, 0, 0, 9
+"/home/Waterantonio103/Documents/Code/redis-server/Cargo.lock", "TOML", 0, 408, 0, 0, 0, 2, 58, 468
+"/home/Waterantonio103/Documents/Code/redis-server/Cargo.toml", "TOML", 0, 11, 0, 0, 0, 0, 2, 13
+"/home/Waterantonio103/Documents/Code/redis-server/README.md", "Markdown", 0, 0, 0, 0, 0, 0, 1, 1
+"/home/Waterantonio103/Documents/Code/redis-server/codecrafters.yml", "YAML", 0, 0, 0, 2, 0, 8, 2, 12
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/decode.rs", "Rust", 0, 0, 0, 0, 289, 11, 62, 362
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/encode.rs", "Rust", 0, 0, 0, 0, 190, 9, 25, 224
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/mod.rs", "Rust", 0, 0, 0, 0, 3, 0, 0, 3
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs", "Rust", 0, 0, 0, 0, 121, 19, 34, 174
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/cmd_packager.rs", "Rust", 0, 0, 0, 0, 105, 8, 21, 134
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs", "Rust", 0, 0, 0, 0, 224, 8, 36, 268
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/mod.rs", "Rust", 0, 0, 0, 0, 3, 0, 0, 3
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs", "Rust", 0, 0, 0, 0, 371, 62, 37, 470
+"/home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs", "Rust", 0, 0, 0, 0, 71, 0, 18, 89
+"/home/Waterantonio103/Documents/Code/redis-server/src/datastore/mod.rs", "Rust", 0, 0, 0, 0, 1, 0, 0, 1
+"/home/Waterantonio103/Documents/Code/redis-server/src/main.rs", "Rust", 0, 0, 0, 0, 55, 4, 3, 62
+"/home/Waterantonio103/Documents/Code/redis-server/your_program.sh", "Shell Script", 0, 0, 6, 0, 0, 15, 4, 25
+"Total", "-", 9, 419, 10, 2, 1433, 160, 309, 2342

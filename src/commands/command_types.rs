@@ -1,5 +1,5 @@
 use crate::{
-    codec::{decode::RespValue, resp_types::{BulkString, RespArray}}, commands::response_builder::{AssignError, EncodingError}
+    codec::{decode::RespValue, resp_types::{BulkString, Resp, RespArray}}, commands::response_builder::{AssignError, EncodingError}, datastore::logic::List
 };
 use std::time::Duration;
 
@@ -14,10 +14,12 @@ pub enum CommandType {
     Get,
     Ping,
     Echo,
+    Lpush,
+    Rpush,
     None,
 }
 //must add here too
-pub const COMMANDS: [&[u8]; 6] = [CONN_COMMAND,CONN_DOCS,SET,GET,PING,ECHO];
+pub const COMMANDS: [&[u8]; 8] = [CONN_COMMAND,CONN_DOCS,SET,GET,PING,ECHO,LPUSH, RPUSH];
 
 pub const CONN_COMMAND: &[u8] = "COMMAND".as_bytes();
 #[derive(Debug)]
@@ -57,31 +59,8 @@ impl<'a> Set<'a> {
         let key_val = array.subslice((1,2)).unwrap();
         if let (RespValue::BlkStr(key), RespValue::BlkStr(val)) = (&key_val[0], &key_val[1]) {
             if let Some(args) = array.subslice((3,4)) {
-                if let RespValue::BlkStr(arg1) = &args[0] {
-                    match arg1.data() {
-                        EX => {
-                            match &args[1].parse::<u64>() {
-                                Ok(duration) => {
-                                    return Ok(Self::new_with_args(key, val, SubCommand::EX(Ex::new(*duration))));
-                                },
-                                Err(_) => {
-                                    return Err(AssignError::InvalidEncoding(EncodingError::NotANumber));
-                                }
-                            }
-                        },
-                        PX => {
-                            match &args[1].parse::<u64>() {
-                                Ok(duration) => {
-                                    return Ok(Self::new_with_args(key, val, SubCommand::PX(Px::new(*duration))));
-                                },
-                                Err(_) => {
-                                    return Err(AssignError::InvalidEncoding(EncodingError::NotANumber));
-                                }
-                            }
-                        }
-                        _ => { return Err(AssignError::UnknownCommand); }
-                    }
-                }
+                let subcmd = handle_subcommands(args)?;
+                return Ok(Self::new_with_args(key, val, subcmd));
             }
             return Ok(Self::new(key, val));
         } else {
@@ -162,6 +141,106 @@ impl<'a> Echo<'a> {
     }
 }
 
+pub const LPUSH: &[u8] = "LPUSH".as_bytes();
+#[derive(Debug)]
+pub struct Lpush<'a> {
+    list: &'a BulkString,
+    element: RespValue,
+    args: Option<SubCommand>,
+}
+
+impl<'a> Lpush<'a> {
+    pub fn new(list: &'a BulkString, element: RespValue) -> Self {
+        Self { list, element, args: None }
+    }
+
+    pub fn new_with_args(list: &'a BulkString, element: RespValue, args: SubCommand) -> Self {
+        Self { list, element, args: Some(args) }
+    }
+
+    pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
+        if !matches!(array.len(), 3) { return Err(AssignError::InvalidStructure); }
+        if let Some(list_and_el) = array.subslice((1,2)) {
+            if let RespValue::BlkStr(list) = &list_and_el[0] {
+                Ok(Self::new(list, list_and_el[1].to_owned()))
+            } else {
+                return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType));
+            }
+        } else {
+            return Err(AssignError::InvalidStructure);
+        }
+    }
+
+    pub fn list_name(&self) -> &'a BulkString {
+        self.list
+    }
+
+    pub fn element(&self) -> RespValue {
+        self.element.to_owned()
+    }
+
+    pub fn time_from_args(&self) -> Option<Duration> {
+        if let Some(subcmd) = &self.args {
+            match subcmd {
+                SubCommand::EX(ex) => Some(ex.duration()),
+                SubCommand::PX(px) => Some(px.duration()),
+            }
+        } else {
+            None
+        }
+    }
+}
+
+pub const RPUSH: &[u8] = "RPUSH".as_bytes();
+#[derive(Debug)]
+pub struct Rpush<'a> {
+    list: &'a BulkString,
+    element: RespValue,
+    args: Option<SubCommand>
+}
+
+impl<'a> Rpush<'a> {
+    pub fn new(list: &'a BulkString, element: RespValue) -> Self {
+        Self { list, element, args: None }
+    }
+
+    pub fn new_with_args(list: &'a BulkString, element: RespValue, args: SubCommand) -> Self {
+        Self { list, element, args: Some(args) }
+    }
+
+    pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
+        if !matches!(array.len(), 3) { return Err(AssignError::InvalidStructure); }
+        if let Some(list_and_el) = array.subslice((1,2)) {
+            if let RespValue::BlkStr(list) = &list_and_el[0] {
+                Ok(Self::new(list, list_and_el[1].to_owned()))
+            } else {
+                return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType));
+            }
+        } else {
+            return Err(AssignError::InvalidStructure);
+        }
+    }
+
+    pub fn list_name(&self) -> &'a BulkString {
+        self.list
+    }
+
+    pub fn element(&self) -> RespValue {
+        self.element.to_owned()
+    }
+
+    pub fn time_from_args(&self) -> Option<Duration> {
+        if let Some(subcmd) = &self.args {
+            match subcmd {
+                SubCommand::EX(ex) => Some(ex.duration()),
+                SubCommand::PX(px) => Some(px.duration()),
+            }
+        } else {
+            None
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub enum SubCommand {
     //associated to SET
@@ -201,5 +280,35 @@ impl Px {
 
     pub fn duration(&self) -> Duration {
         self.duration
+    }
+}
+
+fn handle_subcommands(args: &[RespValue]) -> Result<SubCommand, AssignError> {
+    let [name, value] = args else {
+        return Err(AssignError::InvalidStructure);
+    };
+
+    let name = match name {
+        RespValue::BlkStr(s) => s.data(),
+        RespValue::SmplStr(s) => s.data(),
+        _ => {
+            return Err(AssignError::InvalidEncoding(
+                EncodingError::WrongRespType,
+            ));
+        }
+    };
+
+    if !matches!(name, EX | PX) {
+        return Err(AssignError::UnknownCommand);
+    }
+
+    let duration = value
+        .parse::<u64>()
+        .map_err(|_| AssignError::InvalidEncoding(EncodingError::NotANumber))?;
+
+    match name {
+        EX => Ok(SubCommand::EX(Ex::new(duration))),
+        PX => Ok(SubCommand::PX(Px::new(duration))),
+        _ => Err(AssignError::UnknownCommand),
     }
 }
