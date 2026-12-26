@@ -201,9 +201,12 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                 Ok(lpush) => {
                     if let Some(entry) = storage.read_mut(lpush.list_name()) {
                         //Branch corresponding to existing key, then checking if key is a list(valid), or not(invalid)
-                        match &mut entry.value_mut() {
+                        match entry.value_mut() {
                             EntryType::LS(list) => {
-                                list.lpush(lpush.element());
+                                if lpush.is_empty() { return Ok(Response::from_err(RespError::new(RespErrorCode::ERR, b"operation against empty key"))); }
+                                if lpush.len() == 1 { list.lpush(lpush.element(0).unwrap()); }
+                                else { list.l_append(lpush.elements_into()); }
+
                                 match list.try_len::<i64>() {
                                     Ok(len) => {return Ok(Response::new(RespValue::Int(len)))},
                                     Err(_) => {return Ok(Response::from_err(
@@ -227,7 +230,7 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                         let key = lpush.list_name();
                         storage.write(
                             key.to_owned(),
-                            Entry::new(EntryType::LS(List::new(VecDeque::from([lpush.element()]))), Option::None)
+                            Entry::new(EntryType::LS(List::new(VecDeque::from(lpush.elements_into()))), Option::None)
                         );
                         if let EntryType::LS(written_list) = storage.read(key).unwrap().value() {
                             match written_list.try_len::<i64>() {
@@ -254,9 +257,12 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                 Ok(rpush) => {
                     if let Some(entry) = storage.read_mut(rpush.list_name()) {
                         //Branch corresponding to existing key, then checking if key is a list(valid), or not(invalid)
-                        match &mut entry.value_mut() {
+                        match entry.value_mut() {
                             EntryType::LS(list) => {
-                                list.rpush(rpush.element());
+                                if rpush.is_empty() { return Ok(Response::from_err(RespError::new(RespErrorCode::ERR, b"operation against empty key"))); }
+                                if rpush.len() == 1 { list.rpush(rpush.element(0).unwrap()); }
+                                else { list.r_append(rpush.elements_into()); }
+
                                 match list.try_len::<i64>() {
                                     Ok(len) => {return Ok(Response::new(RespValue::Int(len)))},
                                     Err(_) => {return Ok(Response::from_err(
@@ -280,7 +286,7 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                         let key = rpush.list_name();
                         storage.write(
                             key.to_owned(),
-                            Entry::new(EntryType::LS(List::new(VecDeque::from([rpush.element()]))), Option::None)
+                            Entry::new(EntryType::LS(List::new(VecDeque::from(rpush.elements_into()))), Option::None)
                         );
                         if let EntryType::LS(written_list) = storage.read(key).unwrap().value() {
                             match written_list.try_len::<i64>() {

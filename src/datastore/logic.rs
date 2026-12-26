@@ -1,4 +1,4 @@
-use std::{collections::{HashMap, VecDeque}, hash::Hash, time::Instant};
+use std::{collections::{HashMap, VecDeque}, fmt::Debug, hash::Hash, time::Instant};
 
 use crate::codec::decode::RespValue;
 
@@ -71,12 +71,12 @@ impl Entry {
 }
 
 #[derive(Debug, Clone)]
-pub struct List<T> {
+pub struct List<T: Debug> {
     elements: VecDeque<T>,
     len: usize,
 }
 
-impl<T> List<T> {
+impl<T: Debug> List<T> {
     pub fn new(elements: VecDeque<T>) -> Self {
         Self { len: elements.len(), elements }
     }
@@ -89,6 +89,10 @@ impl<T> List<T> {
         E::try_from(self.len)
     }
 
+    pub fn update_len(&mut self) {
+        self.len = self.elements.len()
+    }
+
     pub fn lpush(&mut self, element: T) {
         self.elements.push_front(element);
         self.len += 1;
@@ -97,5 +101,14 @@ impl<T> List<T> {
     pub fn rpush(&mut self, element: T) {
         self.elements.push_back(element);
         self.len += 1;
+    }
+
+    pub fn l_append(&mut self, elements: Vec<T>) {
+        elements.into_iter().rev().for_each(|element| self.lpush(element));
+    }
+
+    pub fn r_append(&mut self, elements: Vec<T>) {
+        self.elements.append(&mut VecDeque::from(elements));
+        self.update_len();
     }
 }

@@ -145,24 +145,42 @@ pub const LPUSH: &[u8] = "LPUSH".as_bytes();
 #[derive(Debug)]
 pub struct Lpush<'a> {
     list: &'a BulkString,
-    element: RespValue,
+    elements: Vec<RespValue>,
     args: Option<SubCommand>,
 }
 
 impl<'a> Lpush<'a> {
-    pub fn new(list: &'a BulkString, element: RespValue) -> Self {
-        Self { list, element, args: None }
+    pub fn new(list: &'a BulkString, elements: Vec<RespValue>) -> Self {
+        Self { list, elements, args: None }
     }
 
-    pub fn new_with_args(list: &'a BulkString, element: RespValue, args: SubCommand) -> Self {
-        Self { list, element, args: Some(args) }
+    pub fn new_with_args(list: &'a BulkString, elements: Vec<RespValue>, args: SubCommand) -> Self {
+        Self { list, elements, args: Some(args) }
+    }
+
+    pub fn len(&self) -> usize {
+        self.elements.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.elements.is_empty()
     }
 
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
-        if !matches!(array.len(), 3) { return Err(AssignError::InvalidStructure); }
-        if let Some(list_and_el) = array.subslice((1,2)) {
+        if array.len() < 3 { return Err(AssignError::InvalidStructure); }
+        if let Some(list_and_el) = array.subslice((1,array.len()-1)) {
             if let RespValue::BlkStr(list) = &list_and_el[0] {
-                Ok(Self::new(list, list_and_el[1].to_owned()))
+                //Get first element : name of key (list key in this case)
+                //Iterate through remaining items and check for invalid encoding
+                Ok(Self::new(
+                    list, 
+                    list_and_el[1..].iter()
+                    .map(|element| match element {
+                        RespValue::BlkStr(_) => Ok(element.to_owned()),
+                        RespValue::SmplStr(_) => Ok(element.to_owned()),
+                        _ => Err(AssignError::InvalidEncoding(EncodingError::WrongRespType))
+                    }).collect::<Result<Vec<_>, AssignError>>()?
+                ))
             } else {
                 return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType));
             }
@@ -175,8 +193,14 @@ impl<'a> Lpush<'a> {
         self.list
     }
 
-    pub fn element(&self) -> RespValue {
-        self.element.to_owned()
+    pub fn element(&self, index: usize) -> Option<RespValue> {
+        if let Some(element) = self.elements.get(index) {
+            Some(element.to_owned())
+        } else { None }
+    }
+
+    pub fn elements_into(self) -> Vec<RespValue> {
+        self.elements
     }
 
     pub fn time_from_args(&self) -> Option<Duration> {
@@ -195,24 +219,40 @@ pub const RPUSH: &[u8] = "RPUSH".as_bytes();
 #[derive(Debug)]
 pub struct Rpush<'a> {
     list: &'a BulkString,
-    element: RespValue,
+    elements: Vec<RespValue>,
     args: Option<SubCommand>
 }
 
 impl<'a> Rpush<'a> {
-    pub fn new(list: &'a BulkString, element: RespValue) -> Self {
-        Self { list, element, args: None }
+    pub fn new(list: &'a BulkString, elements: Vec<RespValue>) -> Self {
+        Self { list, elements, args: None }
     }
 
-    pub fn new_with_args(list: &'a BulkString, element: RespValue, args: SubCommand) -> Self {
-        Self { list, element, args: Some(args) }
+    pub fn new_with_args(list: &'a BulkString, elements: Vec<RespValue>, args: SubCommand) -> Self {
+        Self { list, elements, args: Some(args) }
+    }
+
+    pub fn len(&self) -> usize {
+        self.elements.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.elements.is_empty()
     }
 
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
-        if !matches!(array.len(), 3) { return Err(AssignError::InvalidStructure); }
-        if let Some(list_and_el) = array.subslice((1,2)) {
+        if array.len() < 3 { return Err(AssignError::InvalidStructure); }
+        if let Some(list_and_el) = array.subslice((1,array.len()-1)) {
             if let RespValue::BlkStr(list) = &list_and_el[0] {
-                Ok(Self::new(list, list_and_el[1].to_owned()))
+                Ok(Self::new(
+                    list, 
+                    list_and_el[1..].iter()
+                    .map(|element| match element {
+                        RespValue::BlkStr(_) => Ok(element.to_owned()),
+                        RespValue::SmplStr(_) => Ok(element.to_owned()),
+                        _ => Err(AssignError::InvalidEncoding(EncodingError::WrongRespType))
+                    }).collect::<Result<Vec<_>, AssignError>>()?
+                ))
             } else {
                 return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType));
             }
@@ -225,8 +265,14 @@ impl<'a> Rpush<'a> {
         self.list
     }
 
-    pub fn element(&self) -> RespValue {
-        self.element.to_owned()
+    pub fn element(&self, index: usize) -> Option<RespValue> {
+        if let Some(element) = self.elements.get(index) {
+            Some(element.to_owned())
+        } else { None }
+    }
+
+    pub fn elements_into(self) -> Vec<RespValue> {
+        self.elements
     }
 
     pub fn time_from_args(&self) -> Option<Duration> {
