@@ -360,7 +360,12 @@ impl<'a> LRange<'a> {
         match isize::try_from(list_len) {
             Ok(len) => {
                 if self.range.0 < 0 { self.range.0 += len; }
-                if self.range.1 < 0 { self.range.1 += len; }
+                if self.range.1 < 0 {
+                    self.range.1 += len;
+                    if self.range.1 >= len {
+                        self.range.1 = len;
+                    } else {}
+                }
             },
             Err(_) => { return Err(AssignError::IntegerOverflow) },
         };
