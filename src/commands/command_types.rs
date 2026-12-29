@@ -359,16 +359,18 @@ impl<'a> LRange<'a> {
     pub fn normalize(&mut self, list_len: usize) -> Result<(), AssignError> {
         match isize::try_from(list_len) {
             Ok(len) => {
-                dbg!(self.range.1);
                 if self.range.0 < 0 { self.range.0 += len; }
                 if self.range.1 < 0 {
                     self.range.1 += len;
                 }
                 
+                if self.range.0 < 0 {
+                    self.range.0 = 0;
+                }
+
                 if self.range.1 >= len {
                     self.range.1 = len - 1;
                 }
-                dbg!(self.range.1);
             },
             Err(_) => { return Err(AssignError::IntegerOverflow) },
         };
