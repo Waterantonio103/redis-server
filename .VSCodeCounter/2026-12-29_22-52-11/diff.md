@@ -1,25 +1,25 @@
 # Diff Summary
 
-Date : 2026-12-21 14:49:46
+Date : 2026-12-29 22:52:11
 
 Directory /home/Waterantonio103/Documents/Code/redis-server
 
-Total : 5 files,  119 codes, 8 comments, 19 blanks, all 146 lines
+Total : 4 files,  61 codes, 2 comments, 8 blanks, all 71 lines
 
 [Summary](results.md) / [Details](details.md) / Diff Summary / [Diff Details](diff-details.md)
 
 ## Languages
 | language | files | code | comment | blank | total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Rust | 5 | 119 | 8 | 19 | 146 |
+| Rust | 4 | 61 | 2 | 8 | 71 |
 
 ## Directories
 | path | files | code | comment | blank | total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| . | 5 | 119 | 8 | 19 | 146 |
-| src | 5 | 119 | 8 | 19 | 146 |
-| src/codec | 2 | 20 | 2 | 5 | 27 |
-| src/commands | 2 | 94 | 6 | 11 | 111 |
-| src/datastore | 1 | 5 | 0 | 3 | 8 |
+| . | 4 | 61 | 2 | 8 | 71 |
+| src | 4 | 61 | 2 | 8 | 71 |
+| src/codec | 1 | 3 | 0 | 1 | 4 |
+| src/commands | 2 | 40 | 1 | 5 | 46 |
+| src/datastore | 1 | 18 | 1 | 2 | 21 |
 
 [Summary](results.md) / [Details](details.md) / Diff Summary / [Diff Details](diff-details.md)

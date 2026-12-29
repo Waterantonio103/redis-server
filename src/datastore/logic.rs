@@ -125,7 +125,7 @@ impl<T: Debug> List<T> {
     }
 
     pub fn l_append(&mut self, elements: Vec<T>) {
-        elements.into_iter().rev().for_each(|element| self.lpush(element));
+        elements.into_iter().for_each(|element| self.lpush(element));
     }
 
     pub fn r_append(&mut self, elements: Vec<T>) {

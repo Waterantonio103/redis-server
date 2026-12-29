@@ -1,0 +1,6 @@
+"filename", "language", "Rust", "comment", "blank", "total"
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs", "Rust", 3, 0, 1, 4
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs", "Rust", 24, 1, 5, 30
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs", "Rust", 16, 0, 0, 16
+"/home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs", "Rust", 18, 1, 2, 21
+"Total", "-", 61, 2, 8, 71

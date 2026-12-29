@@ -1,15 +1,15 @@
-Date : 2026-12-21 14:49:46
+Date : 2026-12-29 22:52:11
 Directory : /home/Waterantonio103/Documents/Code/redis-server
-Total : 19 files,  1678 codes, 111 comments, 283 blanks, all 2072 lines
+Total : 19 files,  2192 codes, 182 comments, 354 blanks, all 2728 lines
 
 Languages
 +--------------+------------+------------+------------+------------+------------+
 | language     | files      | code       | comment    | blank      | total      |
 +--------------+------------+------------+------------+------------+------------+
-| Rust         |         11 |      1,238 |         72 |        210 |      1,520 |
+| Rust         |         11 |      1,746 |        143 |        279 |      2,168 |
 | TOML         |          2 |        419 |          2 |         60 |        481 |
+| Markdown     |          2 |         15 |          0 |          3 |         18 |
 | Shell Script |          3 |         10 |         29 |         10 |         49 |
-| Markdown     |          2 |          9 |          0 |          1 |         10 |
 | YAML         |          1 |          2 |          8 |          2 |         12 |
 +--------------+------------+------------+------------+------------+------------+
 
@@ -17,14 +17,14 @@ Directories
 +------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
 | path                                                                               | files      | code       | comment    | blank      | total      |
 +------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
-| .                                                                                  |         19 |      1,678 |        111 |        283 |      2,072 |
-| . (Files)                                                                          |          6 |        436 |         25 |         67 |        528 |
+| .                                                                                  |         19 |      2,192 |        182 |        354 |      2,728 |
+| . (Files)                                                                          |          6 |        442 |         25 |         69 |        536 |
 | .codecrafters                                                                      |          2 |          4 |         14 |          6 |         24 |
-| src                                                                                |         11 |      1,238 |         72 |        210 |      1,520 |
+| src                                                                                |         11 |      1,746 |        143 |        279 |      2,168 |
 | src (Files)                                                                        |          1 |         55 |          4 |          3 |         62 |
-| src/codec                                                                          |          4 |        603 |         26 |        121 |        750 |
-| src/commands                                                                       |          4 |        556 |         42 |         78 |        676 |
-| src/datastore                                                                      |          2 |         24 |          0 |          8 |         32 |
+| src/codec                                                                          |          4 |        619 |         39 |        125 |        783 |
+| src/commands                                                                       |          4 |        963 |         99 |        125 |      1,187 |
+| src/datastore                                                                      |          2 |        109 |          1 |         26 |        136 |
 +------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
 
 Files
@@ -33,7 +33,7 @@ Files
 +------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
 | /home/Waterantonio103/Documents/Code/redis-server/.codecrafters/compile.sh         | Shell Script |          2 |          7 |          3 |         12 |
 | /home/Waterantonio103/Documents/Code/redis-server/.codecrafters/run.sh             | Shell Script |          2 |          7 |          3 |         12 |
-| /home/Waterantonio103/Documents/Code/redis-server/COMMAND_ADD_GUIDE.md             | Markdown     |          9 |          0 |          0 |          9 |
+| /home/Waterantonio103/Documents/Code/redis-server/COMMAND_ADD_GUIDE.md             | Markdown     |         15 |          0 |          2 |         17 |
 | /home/Waterantonio103/Documents/Code/redis-server/Cargo.lock                       | TOML         |        408 |          2 |         58 |        468 |
 | /home/Waterantonio103/Documents/Code/redis-server/Cargo.toml                       | TOML         |         11 |          0 |          2 |         13 |
 | /home/Waterantonio103/Documents/Code/redis-server/README.md                        | Markdown     |          0 |          0 |          1 |          1 |
@@ -41,14 +41,14 @@ Files
 | /home/Waterantonio103/Documents/Code/redis-server/src/codec/decode.rs              | Rust         |        289 |         11 |         62 |        362 |
 | /home/Waterantonio103/Documents/Code/redis-server/src/codec/encode.rs              | Rust         |        190 |          9 |         25 |        224 |
 | /home/Waterantonio103/Documents/Code/redis-server/src/codec/mod.rs                 | Rust         |          3 |          0 |          0 |          3 |
-| /home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs          | Rust         |        121 |          6 |         34 |        161 |
-| /home/Waterantonio103/Documents/Code/redis-server/src/commands/cmd_packager.rs     | Rust         |        103 |          8 |         21 |        132 |
-| /home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs    | Rust         |        154 |          8 |         25 |        187 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs          | Rust         |        137 |         19 |         38 |        194 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/cmd_packager.rs     | Rust         |        106 |          8 |         21 |        135 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs    | Rust         |        390 |         25 |         65 |        480 |
 | /home/Waterantonio103/Documents/Code/redis-server/src/commands/mod.rs              | Rust         |          3 |          0 |          0 |          3 |
-| /home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs | Rust         |        296 |         26 |         32 |        354 |
-| /home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs           | Rust         |         23 |          0 |          8 |         31 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs | Rust         |        464 |         66 |         39 |        569 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs           | Rust         |        108 |          1 |         26 |        135 |
 | /home/Waterantonio103/Documents/Code/redis-server/src/datastore/mod.rs             | Rust         |          1 |          0 |          0 |          1 |
 | /home/Waterantonio103/Documents/Code/redis-server/src/main.rs                      | Rust         |         55 |          4 |          3 |         62 |
 | /home/Waterantonio103/Documents/Code/redis-server/your_program.sh                  | Shell Script |          6 |         15 |          4 |         25 |
-| Total                                                                              |              |      1,678 |        111 |        283 |      2,072 |
+| Total                                                                              |              |      2,192 |        182 |        354 |      2,728 |
 +------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+

@@ -232,9 +232,12 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                     } else {
                         //Branch corresponding to inexistent list
                         let key = lpush.list_name();
+                        let mut elements = lpush.elements_into();
+                        //reverse elements for prepending
+                        elements.reverse();
                         storage.write(
                             key.to_owned(),
-                            Entry::new(EntryType::LS(List::new(VecDeque::from(lpush.elements_into()))), Option::None)
+                            Entry::new(EntryType::LS(List::new(VecDeque::from(elements))), Option::None)
                         );
                         if let EntryType::LS(written_list) = storage.read(key).unwrap().value() {
                             match written_list.try_len::<i64>() {
