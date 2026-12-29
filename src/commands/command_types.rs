@@ -16,10 +16,11 @@ pub enum CommandType {
     Echo,
     Lpush,
     Rpush,
+    LRange,
     None,
 }
 //must add here too
-pub const COMMANDS: [&[u8]; 8] = [CONN_COMMAND,CONN_DOCS,SET,GET,PING,ECHO,LPUSH, RPUSH];
+pub const COMMANDS: [&[u8]; 9] = [CONN_COMMAND,CONN_DOCS,SET,GET,PING,ECHO,LPUSH,RPUSH,LRANGE];
 
 pub const CONN_COMMAND: &[u8] = "COMMAND".as_bytes();
 #[derive(Debug)]
@@ -287,6 +288,99 @@ impl<'a> Rpush<'a> {
     }
 }
 
+pub const LRANGE: &[u8] = "LRANGE".as_bytes();
+#[derive(Debug)]
+pub struct LRange<'a> {
+    key: &'a BulkString,
+    range: (isize, isize),
+}
+
+impl<'a> LRange<'a> {
+    pub fn new(key: &'a BulkString, range: (isize,isize)) -> Self {
+        Self { key, range }
+    }
+
+    pub fn key(&self) -> &'a BulkString {
+        self.key
+    }
+
+    pub fn range(&self) -> (isize, isize) {
+        self.range
+    }
+
+    pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
+        if array.len() < 4 { return Err(AssignError::InvalidStructure); }
+        if let Some(key_and_range) = array.subslice((1,3)) {
+            let range = match (&key_and_range[1], &key_and_range[2]) {
+                (RespValue::Int(lower), RespValue::Int(upper)) => {
+                    match (isize::try_from(*lower), isize::try_from(*upper)) {
+                        (Ok(low), Ok(upp)) => { (low, upp) },
+                        _ => { return Err(AssignError::IntegerOverflow); }
+                    }
+                },
+                (RespValue::BlkStr(lower_str), RespValue::BlkStr(upper_str)) => {
+                    match (&lower_str.parse::<isize>(), &upper_str.parse::<isize>()) {
+                        (Ok(lower), Ok(upper)) => {(*lower, *upper)},
+                        _ => { return Err(AssignError::InvalidEncoding(EncodingError::NotANumber)); },
+                    }
+                },
+                (RespValue::SmplStr(lower_str), RespValue::SmplStr(upper_str)) => {
+                    match (&lower_str.parse::<isize>(), &upper_str.parse::<isize>()) {
+                        (Ok(lower), Ok(upper)) => {(*lower, *upper)},
+                        _ => { return Err(AssignError::InvalidEncoding(EncodingError::NotANumber)); },
+                    }
+                },
+                _ => { return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType)); },
+            };
+            if let RespValue::BlkStr(key) = &key_and_range[0] {
+                return Ok(Self::new(key, range));
+            } else {
+                return Err(AssignError::InvalidEncoding(EncodingError::WrongRespType));
+            }
+        } else {
+            return Err(AssignError::InvalidStructure);
+        }
+    }
+
+    /// normalize range for negative indeces
+    /// 
+    /// #Example:
+    /// 
+    /// ```
+    /// let list_length: usize = 7;
+    /// let before_norm = lr.range;
+    /// lr.normalize(list_length);
+    /// let after_norm = lr.range;
+    /// //range before normalization is (1,-2)
+    /// //range after normalization is (1,5)
+    /// assert_eq!(before_norm, (1,-2));
+    /// assert_eq!(after_norm, (1,5));
+    /// ```
+    pub fn normalize(&mut self, list_len: usize) -> Result<(), AssignError> {
+        match isize::try_from(list_len) {
+            Ok(len) => {
+                if self.range.0 < 0 { self.range.0 += len; }
+                if self.range.1 < 0 { self.range.1 += len; }
+            },
+            Err(_) => { return Err(AssignError::IntegerOverflow) },
+        };
+        Ok(())
+    }
+
+    /// normalize range and validate range
+    pub fn is_valid_range(&mut self, list_len: usize) -> Result<bool, AssignError> {
+        self.normalize(list_len)?;
+        if (self.range.0 < 0 || self.range.1 < 0) 
+            || 
+            (self.range.0 > self.range.1) 
+            || 
+            ((self.range.0 as usize) >= list_len || (self.range.1 as usize) >= list_len)
+        {return Ok(false);}
+
+        Ok(true)
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub enum SubCommand {
     //associated to SET
@@ -356,5 +450,20 @@ fn handle_subcommands(args: &[RespValue]) -> Result<SubCommand, AssignError> {
         EX => Ok(SubCommand::EX(Ex::new(duration))),
         PX => Ok(SubCommand::PX(Px::new(duration))),
         _ => Err(AssignError::UnknownCommand),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_normalization() -> Result<(), AssignError> {
+        let empty = BulkString::new(b"");
+        let mut lr = LRange::new(&empty, (1,-2));
+        lr.normalize(7)?;
+        println!("({},{})", lr.range.0, lr.range.1);
+        assert_eq!(lr.range, (1,5));
+        Ok(())
     }
 }

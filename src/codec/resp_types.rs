@@ -30,6 +30,10 @@ impl RespArray {
         Self { data: data.to_vec(), length: data.len() }
     }
 
+    pub fn empty() -> Self {
+        Self { data: Vec::with_capacity(0), length: 0 }
+    }
+
     pub fn from_vec(data: Vec<RespValue>) -> Self {
         Self { length: data.len(), data }
     }

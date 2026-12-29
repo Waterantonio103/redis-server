@@ -17,11 +17,23 @@ impl<T: Hash + Eq> Datastore<T> {
     }
 
     pub fn read(&self, k: &T) -> Option<&Entry> {
-        self.entries.get(k)
+        match self.entries.get(k) {
+            Some(entry) => {
+                if entry.is_expired() { return None; }
+                return Some(entry);
+            },
+            None => { return None; }
+        }
     }
 
     pub fn read_mut(&mut self, k: &T) -> Option<&mut Entry> {
-        self.entries.get_mut(k)
+        match self.entries.get_mut(k) {
+            Some(entry) => {
+                if entry.is_expired() { return None; }
+                return Some(entry);
+            },
+            None => { return None; }
+        }
     }
 
     pub fn write(&mut self, k: T, v: Entry) {
@@ -91,6 +103,15 @@ impl<T: Debug> List<T> {
 
     pub fn update_len(&mut self) {
         self.len = self.elements.len()
+    }
+
+    pub fn read(&self, index: usize) -> Option<&T> {
+        self.elements.get(index)
+    }
+
+    /// non inclusive range
+    pub fn read_range(&self, range: (usize, usize)) -> std::collections::vec_deque::Iter<'_, T> {
+        self.elements.range(range.0..range.1)
     }
 
     pub fn lpush(&mut self, element: T) {

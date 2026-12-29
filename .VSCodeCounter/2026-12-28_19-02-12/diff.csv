@@ -1,0 +1,8 @@
+"filename", "language", "Markdown", "Rust", "comment", "blank", "total"
+"/home/Waterantonio103/Documents/Code/redis-server/COMMAND_ADD_GUIDE.md", "Markdown", 6, 0, 0, 2, 8
+"/home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs", "Rust", 0, 13, 0, 3, 16
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/cmd_packager.rs", "Rust", 0, 1, 0, 0, 1
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs", "Rust", 0, 136, 16, 22, 174
+"/home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs", "Rust", 0, 26, 0, 4, 30
+"/home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs", "Rust", 0, 10, 0, 3, 13
+"Total", "-", 6, 186, 16, 34, 242

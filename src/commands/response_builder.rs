@@ -2,7 +2,7 @@
 use std::{collections::VecDeque, time::Instant};
 
 use crate::{
-    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, Lpush, Rpush, Set}, response_builder::ResponseType::*}, datastore::logic::{Datastore, Entry, EntryType, List}
+    codec::{decode::RespValue, resp_types::{BulkString, RespArray, RespError, RespErrorCode, SimpleString}}, commands::{cmd_packager::{CommandArray, CommandWrapper, pkg_resp_val}, command_types::{CommandType, Echo, Get, LRange, Lpush, Rpush, Set}, response_builder::ResponseType::*}, datastore::logic::{Datastore, Entry, EntryType, List}
 };
 
 //take original respvalue and packaged command and build based on that
@@ -12,6 +12,7 @@ pub enum AssignError {
     UnknownCommand,
     InvalidEncoding(EncodingError),
     InvalidStructure,
+    IntegerOverflow,
 }
 
 #[derive(Debug)]
@@ -65,6 +66,10 @@ impl Response {
 
     pub fn nullblk() -> Self {
         Self { data: RespValue::Int(-1), response_type: Null }
+    }
+
+    pub fn empty_array() -> Self {
+        Self { data: RespValue::Array(RespArray::empty()), response_type: ResponseType::Array }
     }
 
     pub fn from_array(input: RespArray) -> Self {
@@ -160,6 +165,7 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                         AssignError::InvalidStructure => cmderror_case_wrong_num_args(resp_array, index),
                         AssignError::InvalidEncoding(e) => cmderror_case_encoding_issue(resp_array, index, e),
                         AssignError::UnknownCommand => cmderror_case_unknown_cmd(resp_array, index),
+                        AssignError::IntegerOverflow => Ok(cmderror_case_int_overflow()),
                     }
                 }
             }
@@ -168,8 +174,6 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
             match Get::from_array(resp_array) {
                 Ok(get) => {
                     if let Some(entry) = storage.read(get.key()) {
-                        //check if expired
-                        if entry.is_expired() { return Ok(Response::nullblk()); }
                         //cloning here
                         return Ok(Response::from_entrytype(entry.value()));
                     } else {
@@ -308,6 +312,31 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                 }
             }
         },
+        CommandType::LRange => {
+            match LRange::from_array(resp_array) {
+                Ok(mut lr) => {
+                    if let Some(entry) = storage.read(lr.key()) {
+                        match entry.value() {
+                            EntryType::LS(list) => {
+                                if lr.is_valid_range(list.len())? {
+                                    //isize to usize cast is infallible here since the range is guaranteed to be strictly positive
+                                    let read_array = RespArray::from_vec(
+                                        list.read_range(((lr.range().0 as usize), (lr.range().1 as usize + 1)))
+                                            .map(|val|{val.to_owned()})
+                                            .collect::<Vec<_>>()
+                                    );
+                                    return Ok(Response::from_array(read_array));
+                                } else { return Ok(Response::empty_array()); }
+                            },
+                            _ => { return Ok(Response::empty_array()); }
+                        };
+                    } else {
+                        return Ok(Response::empty_array());
+                    }
+                },
+                Err(e) => { cmderror_master(resp_array, index, e) }
+            }
+        }
         CommandType::None => {
             cmderror_case_unknown_cmd(resp_array, index)
         },
@@ -341,6 +370,9 @@ fn correct_array_structure(input: &mut CommandWrapper) {
                     CommandType::Rpush => {
                         remove_trailing(array);
                     },
+                    CommandType::LRange => {
+                        remove_trailing(array);
+                    }
                     _ => {},
                 }
             }
@@ -368,6 +400,7 @@ fn remove_trailing(array: &mut CommandArray) {
 fn cmderror_master(resp_array: &RespArray, index: usize, e: AssignError) -> Result<Response, AssignError> {
     match e {
         AssignError::InvalidEncoding(enc) => { cmderror_case_encoding_issue(resp_array, index, enc) },
+        AssignError::IntegerOverflow => { Ok(cmderror_case_int_overflow()) },
         _ => { cmderror_case_wrong_num_args(resp_array, index) }
     }
 }
@@ -451,6 +484,13 @@ fn cmderror_case_not_a_number(resp_array: &RespArray, index: usize) -> Result<Re
     } else {
         return Err(AssignError::InvalidStructure);
     }
+}
+
+fn cmderror_case_int_overflow() -> Response {
+    Response::from_err(RespError::new(
+        RespErrorCode::ERR, 
+        b"integer overflow occured"
+    ))
 }
 
 /// handle encoding error

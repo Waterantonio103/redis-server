@@ -3,7 +3,7 @@
 use crate::{
     codec::{
         decode::RespValue::{self, Array, BlkStr, Error, Int, SmplStr}, resp_types::{BulkString, RespArray, RespError, SimpleString}
-    }, commands::command_types::{COMMANDS, CONN_COMMAND, CONN_DOCS, CommandType, ECHO, Echo, GET, LPUSH, PING, Ping, RPUSH, SET}
+    }, commands::command_types::{COMMANDS, CONN_COMMAND, CONN_DOCS, CommandType, ECHO, Echo, GET, LPUSH, LRANGE, PING, Ping, RPUSH, SET}
 };
 
 //get a respvalue -> match it to decompose -> match first inputs -> redirect to logic
@@ -84,14 +84,15 @@ fn pkg_blk_str(input: &BulkString) -> CommandWrapper {
         if input.data().eq_ignore_ascii_case(command_type) {
             match COMMANDS[index] {
                 //be sure to update this when new commands come
-                CONN_COMMAND => { command = CommandType::ConnCommand },
-                CONN_DOCS => { command = CommandType::ConnDocs },
-                SET => { command = CommandType::Set },
-                GET => { command = CommandType::Get },
+                CONN_COMMAND => { command = CommandType::ConnCommand; },
+                CONN_DOCS => { command = CommandType::ConnDocs; },
+                SET => { command = CommandType::Set; },
+                GET => { command = CommandType::Get; },
                 PING => { command = CommandType::Ping; },
                 ECHO => { command = CommandType::Echo; },
                 LPUSH => { command = CommandType::Lpush; },
                 RPUSH => { command = CommandType::Rpush; },
+                LRANGE => { command = CommandType::LRange; }
                 _ => {},
             }
         }

@@ -1,0 +1,54 @@
+Date : 2026-12-28 19:06:35
+Directory : /home/Waterantonio103/Documents/Code/redis-server
+Total : 19 files,  2131 codes, 180 comments, 346 blanks, all 2657 lines
+
+Languages
++--------------+------------+------------+------------+------------+------------+
+| language     | files      | code       | comment    | blank      | total      |
++--------------+------------+------------+------------+------------+------------+
+| Rust         |         11 |      1,685 |        141 |        271 |      2,097 |
+| TOML         |          2 |        419 |          2 |         60 |        481 |
+| Markdown     |          2 |         15 |          0 |          3 |         18 |
+| Shell Script |          3 |         10 |         29 |         10 |         49 |
+| YAML         |          1 |          2 |          8 |          2 |         12 |
++--------------+------------+------------+------------+------------+------------+
+
+Directories
++------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                               | files      | code       | comment    | blank      | total      |
++------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                  |         19 |      2,131 |        180 |        346 |      2,657 |
+| . (Files)                                                                          |          6 |        442 |         25 |         69 |        536 |
+| .codecrafters                                                                      |          2 |          4 |         14 |          6 |         24 |
+| src                                                                                |         11 |      1,685 |        141 |        271 |      2,097 |
+| src (Files)                                                                        |          1 |         55 |          4 |          3 |         62 |
+| src/codec                                                                          |          4 |        616 |         39 |        124 |        779 |
+| src/commands                                                                       |          4 |        923 |         98 |        120 |      1,141 |
+| src/datastore                                                                      |          2 |         91 |          0 |         24 |        115 |
++------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
+| filename                                                                           | language     | code       | comment    | blank      | total      |
++------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
+| /home/Waterantonio103/Documents/Code/redis-server/.codecrafters/compile.sh         | Shell Script |          2 |          7 |          3 |         12 |
+| /home/Waterantonio103/Documents/Code/redis-server/.codecrafters/run.sh             | Shell Script |          2 |          7 |          3 |         12 |
+| /home/Waterantonio103/Documents/Code/redis-server/COMMAND_ADD_GUIDE.md             | Markdown     |         15 |          0 |          2 |         17 |
+| /home/Waterantonio103/Documents/Code/redis-server/Cargo.lock                       | TOML         |        408 |          2 |         58 |        468 |
+| /home/Waterantonio103/Documents/Code/redis-server/Cargo.toml                       | TOML         |         11 |          0 |          2 |         13 |
+| /home/Waterantonio103/Documents/Code/redis-server/README.md                        | Markdown     |          0 |          0 |          1 |          1 |
+| /home/Waterantonio103/Documents/Code/redis-server/codecrafters.yml                 | YAML         |          2 |          8 |          2 |         12 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/codec/decode.rs              | Rust         |        289 |         11 |         62 |        362 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/codec/encode.rs              | Rust         |        190 |          9 |         25 |        224 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/codec/mod.rs                 | Rust         |          3 |          0 |          0 |          3 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/codec/resp_types.rs          | Rust         |        134 |         19 |         37 |        190 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/cmd_packager.rs     | Rust         |        106 |          8 |         21 |        135 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/command_types.rs    | Rust         |        366 |         24 |         60 |        450 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/mod.rs              | Rust         |          3 |          0 |          0 |          3 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/commands/response_builder.rs | Rust         |        448 |         66 |         39 |        553 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/datastore/logic.rs           | Rust         |         90 |          0 |         24 |        114 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/datastore/mod.rs             | Rust         |          1 |          0 |          0 |          1 |
+| /home/Waterantonio103/Documents/Code/redis-server/src/main.rs                      | Rust         |         55 |          4 |          3 |         62 |
+| /home/Waterantonio103/Documents/Code/redis-server/your_program.sh                  | Shell Script |          6 |         15 |          4 |         25 |
+| Total                                                                              |              |      2,131 |        180 |        346 |      2,657 |
++------------------------------------------------------------------------------------+--------------+------------+------------+------------+------------+
