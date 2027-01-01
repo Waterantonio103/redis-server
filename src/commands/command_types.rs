@@ -5,6 +5,7 @@ use std::time::Duration;
 
 //when adding commands be sure to check everywhere
 #[derive(Debug, PartialEq)]
+/// global enum holding all redis commands
 pub enum CommandType {
     //special connect sent by redis-cli
     ConnCommand,
@@ -20,18 +21,26 @@ pub enum CommandType {
     None,
 }
 //must add here too
+/// array containing names of commands. 
+/// 
+/// Used for matching
 pub const COMMANDS: [&[u8]; 9] = [CONN_COMMAND,CONN_DOCS,SET,GET,PING,ECHO,LPUSH,RPUSH,LRANGE];
 
 pub const CONN_COMMAND: &[u8] = "COMMAND".as_bytes();
 #[derive(Debug)]
+/// redis-cli init command. purpose unknown for now
 pub struct ConnCommand;
 
 pub const CONN_DOCS: &[u8] = "DOCS".as_bytes();
 #[derive(Debug)]
+/// redis-cli init command. purpose unknown for now
 pub struct ConnDocs;
 
 pub const SET: &[u8] = "SET".as_bytes();
 #[derive(Debug)]
+/// redis command for setting a key and singular value. 
+/// 
+/// does not support lists
 pub struct Set<'a> {
     key: &'a BulkString,
     value: &'a BulkString,
@@ -43,18 +52,22 @@ impl<'a> Set<'a> {
         Self { key, value, args: None }
     }
 
+    /// new ```Set``` object with explicit ```SubCommand``` object
     pub fn new_with_args(key: &'a BulkString, value: &'a BulkString, args: SubCommand) -> Self {
         Self { key, value, args: Some(args) }
     }
 
+    /// returns clone of key
     pub fn key_owned(&self) -> BulkString {
         self.key.to_owned()
     }
 
+    /// returns clone of value
     pub fn value_owned(&self) -> BulkString {
         self.value.to_owned()
     }
 
+    /// builds a ```Set``` from a ```RespArray```
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         if !matches!(array.len(), 3 | 5) {return Err(AssignError::InvalidStructure);}
         let key_val = array.subslice((1,2)).unwrap();
@@ -69,6 +82,7 @@ impl<'a> Set<'a> {
         }
     }
 
+    /// helper function to create a cloned ```RespArray```
     pub fn clone_to_array(&self) -> RespArray {
         RespArray::from_vec(vec![
             RespValue::BlkStr(self.key.clone()), 
@@ -77,6 +91,7 @@ impl<'a> Set<'a> {
         )
     }
 
+    /// get expiration time from ```Set```
     pub fn time_from_args(&self) -> Option<Duration> {
         if let Some(subcmd) = &self.args {
             match subcmd {
@@ -91,6 +106,9 @@ impl<'a> Set<'a> {
 
 pub const GET: &[u8] = "GET".as_bytes();
 #[derive(Debug)]
+/// redis command for reading from a key
+/// 
+/// does not support lists
 pub struct Get<'a> {
     key: &'a BulkString,
 }
@@ -100,10 +118,12 @@ impl<'a> Get<'a> {
         Self { key }
     }
 
+    /// returns key
     pub fn key(&self) -> &'a BulkString {
         self.key
     }
 
+    /// builds a ```Get``` from a ```RespArray```
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         if array.len() != 2 { return Err(AssignError::InvalidStructure) }
 		match array.get(1).unwrap() {
@@ -115,10 +135,12 @@ impl<'a> Get<'a> {
 
 pub const PING: &[u8] = "PING".as_bytes();
 #[derive(Debug)]
+/// redis command to test client-server conn
 pub struct Ping;
 
 pub const ECHO: &[u8] = "ECHO".as_bytes();
 #[derive(Debug)]
+/// redis command to receive input message
 pub struct Echo<'a> {
     msg: &'a BulkString,
 }
@@ -128,6 +150,7 @@ impl<'a> Echo<'a> {
         Echo { msg }
     }
 
+    /// builds a ```Echo``` from a ```RespArray```
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         //get echo from array and ensure its right structure
 		if array.len() != 2 { return Err(AssignError::InvalidStructure) }
@@ -137,6 +160,7 @@ impl<'a> Echo<'a> {
 		}
     }
 
+    /// clone message for owned ```BulkString```
     pub fn clone_to_blkstr(self) -> BulkString {
         self.msg.clone()
     }
@@ -144,6 +168,9 @@ impl<'a> Echo<'a> {
 
 pub const LPUSH: &[u8] = "LPUSH".as_bytes();
 #[derive(Debug)]
+/// redis command for front list pushing
+/// 
+/// supports appending
 pub struct Lpush<'a> {
     list: &'a BulkString,
     elements: Vec<RespValue>,
@@ -155,18 +182,24 @@ impl<'a> Lpush<'a> {
         Self { list, elements, args: None }
     }
 
+    /// new ```Lpush``` with explicit ```SubCommand```
     pub fn new_with_args(list: &'a BulkString, elements: Vec<RespValue>, args: SubCommand) -> Self {
         Self { list, elements, args: Some(args) }
     }
 
+    /// returns length of elements
     pub fn len(&self) -> usize {
         self.elements.len()
     }
 
+    /// checks if elements are empty
+    /// 
+    /// returns ```true``` if empty
     pub fn is_empty(&self) -> bool {
         self.elements.is_empty()
     }
 
+    /// builds a ```Lpush``` from a ```RespArray```
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         if array.len() < 3 { return Err(AssignError::InvalidStructure); }
         if let Some(list_and_el) = array.subslice((1,array.len()-1)) {
@@ -190,20 +223,28 @@ impl<'a> Lpush<'a> {
         }
     }
 
+    /// returns list key 
     pub fn list_name(&self) -> &'a BulkString {
         self.list
     }
 
+    /// returns element at index 
+    /// 
+    /// returns ```None``` if index is out of bounds
     pub fn element(&self, index: usize) -> Option<RespValue> {
         if let Some(element) = self.elements.get(index) {
             Some(element.to_owned())
         } else { None }
     }
 
+    /// consuming object for owned elements vector
     pub fn elements_into(self) -> Vec<RespValue> {
         self.elements
     }
 
+    /// returns expiration of object if it exists
+    /// 
+    /// returns ```None``` if it does not
     pub fn time_from_args(&self) -> Option<Duration> {
         if let Some(subcmd) = &self.args {
             match subcmd {
@@ -218,6 +259,9 @@ impl<'a> Lpush<'a> {
 
 pub const RPUSH: &[u8] = "RPUSH".as_bytes();
 #[derive(Debug)]
+/// redis command for back list pushing
+/// 
+/// supports appending
 pub struct Rpush<'a> {
     list: &'a BulkString,
     elements: Vec<RespValue>,
@@ -229,18 +273,24 @@ impl<'a> Rpush<'a> {
         Self { list, elements, args: None }
     }
 
+    /// new ```Rpush``` with explicit ```SubCommand```
     pub fn new_with_args(list: &'a BulkString, elements: Vec<RespValue>, args: SubCommand) -> Self {
         Self { list, elements, args: Some(args) }
     }
 
+    /// returns length of elements
     pub fn len(&self) -> usize {
         self.elements.len()
     }
 
+    /// checks if elements are empty
+    /// 
+    /// returns ```true``` if empty
     pub fn is_empty(&self) -> bool {
         self.elements.is_empty()
     }
 
+    /// builds a ```Rpush``` from a ```RespArray```
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         if array.len() < 3 { return Err(AssignError::InvalidStructure); }
         if let Some(list_and_el) = array.subslice((1,array.len()-1)) {
@@ -262,20 +312,28 @@ impl<'a> Rpush<'a> {
         }
     }
 
+    /// returns list key 
     pub fn list_name(&self) -> &'a BulkString {
         self.list
     }
 
+    /// returns element at index 
+    /// 
+    /// returns ```None``` if index is out of bounds
     pub fn element(&self, index: usize) -> Option<RespValue> {
         if let Some(element) = self.elements.get(index) {
             Some(element.to_owned())
         } else { None }
     }
 
+    /// consuming object for owned elements vector
     pub fn elements_into(self) -> Vec<RespValue> {
         self.elements
     }
 
+    /// returns expiration of object if it exists
+    /// 
+    /// returns ```None``` if it does not
     pub fn time_from_args(&self) -> Option<Duration> {
         if let Some(subcmd) = &self.args {
             match subcmd {
@@ -290,6 +348,9 @@ impl<'a> Rpush<'a> {
 
 pub const LRANGE: &[u8] = "LRANGE".as_bytes();
 #[derive(Debug)]
+/// redis command to read elements of a list
+/// 
+/// does not support singular non-list values
 pub struct LRange<'a> {
     key: &'a BulkString,
     range: (isize, isize),
@@ -300,14 +361,17 @@ impl<'a> LRange<'a> {
         Self { key, range }
     }
 
+    /// returns key
     pub fn key(&self) -> &'a BulkString {
         self.key
     }
 
+    /// returns range
     pub fn range(&self) -> (isize, isize) {
         self.range
     }
 
+    /// builds ```LRange``` from ```RespArray```
     pub fn from_array(array: &'a RespArray) -> Result<Self, AssignError> {
         if array.len() < 4 { return Err(AssignError::InvalidStructure); }
         if let Some(key_and_range) = array.subslice((1,3)) {
@@ -392,6 +456,7 @@ impl<'a> LRange<'a> {
 }
 
 #[derive(Debug, PartialEq)]
+/// enum for redis subcommands
 pub enum SubCommand {
     //associated to SET
     EX(Ex),
@@ -399,10 +464,14 @@ pub enum SubCommand {
     //
 }
 //must add here too
+/// array containing names
+/// 
+/// used for matching
 pub const SUBCOMMANDS: [&[u8]; 2] = [EX, PX];
 
 pub const EX: &[u8] = "EX".as_bytes();
 #[derive(Debug, PartialEq)]
+/// redis subcommand to set explicit key expiration in seconds
 pub struct Ex {
     duration: Duration,
 }
@@ -412,6 +481,7 @@ impl Ex {
         Self { duration: Duration::from_secs(secs) }
     }
 
+    /// returns duration
     pub fn duration(&self) -> Duration {
         self.duration
     }
@@ -419,6 +489,7 @@ impl Ex {
 
 pub const PX: &[u8] = "PX".as_bytes();
 #[derive(Debug, PartialEq)]
+/// redis subcommand to set explicit key expiration in milliseconds
 pub struct Px {
     duration: Duration,
 }
@@ -428,11 +499,19 @@ impl Px {
         Self { duration: Duration::from_millis(millis) }
     }
 
+    /// returns duration
     pub fn duration(&self) -> Duration {
         self.duration
     }
 }
 
+/// function to handle subcommands
+/// 
+/// #Examples : 
+/// 
+/// ```SET username bingus123 EX 100``` -> ```Ok(SubCommand::EX(Ex{duration}))```
+/// 
+/// ```SET username bingus123 ZX 100``` -> ```Err(UnknownCommand)```
 fn handle_subcommands(args: &[RespValue]) -> Result<SubCommand, AssignError> {
     let [name, value] = args else {
         return Err(AssignError::InvalidStructure);
@@ -448,6 +527,7 @@ fn handle_subcommands(args: &[RespValue]) -> Result<SubCommand, AssignError> {
         }
     };
 
+    // matching names, needs to be updated
     if !matches!(name, EX | PX) {
         return Err(AssignError::UnknownCommand);
     }

@@ -10,6 +10,7 @@ use crate::{
 //(ex: array(blkstr("echo"), blkstr("hello")) -> cmp/match first blkstr to known command -> redirect to logic of said command )
 
 #[derive(Debug, PartialEq)]
+/// intermediate wrapper for commands
 pub enum CommandWrapper {
     Array(CommandArray),
     Cmd(CommandType),
@@ -25,6 +26,7 @@ impl CommandWrapper {
 }
 
 #[derive(Debug, PartialEq)]
+/// somewhat recursive object that holds other ```CommandWrapper```
 pub struct CommandArray {
     commands: Vec<CommandWrapper>
 }
@@ -34,32 +36,38 @@ impl CommandArray {
         Self { commands }
     }
 
+    /// immutable iterator
     pub fn iter(&self) -> impl Iterator<Item = &CommandWrapper> {
         self.commands.iter()
     }
 
+    /// mutable iterator
     pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut CommandWrapper> {
         self.commands.iter_mut()
     }
 
+    /// consuming iterator
     pub fn into_iter(self) -> impl Iterator<Item = CommandWrapper> {
         self.commands.into_iter()
     }
 
+    /// returns length of ```CommandArray```
     pub fn len(&self) -> usize {
         self.commands.len()
     }
 
+    /// returns mutable reference of first ```CommandWrapper```
     pub fn first_mut(&mut self) -> &mut CommandWrapper {
         self.commands.get_mut(0).unwrap()
     }
 
+    /// remove ```CommandWrapper``` at ```index```
     pub fn remove(&mut self, index: usize) {
         self.commands.remove(index);
     }
 }
 
-//handle commands constructed by parser
+/// master package function
 pub fn pkg_resp_val(input: &RespValue) -> CommandWrapper {
     match input {
         Array(a) => pkg_array(a),
@@ -68,6 +76,7 @@ pub fn pkg_resp_val(input: &RespValue) -> CommandWrapper {
     }
 }
 
+/// recursive function that constructs ```CommandWrapper::Array(_)```
 fn pkg_array(array: &RespArray) -> CommandWrapper {
     //unwrapping for now be sure to handle later
     let mut commands = Vec::new();
@@ -77,6 +86,7 @@ fn pkg_array(array: &RespArray) -> CommandWrapper {
     CommandWrapper::Array(CommandArray::new(commands))
 }
 
+/// function to package bulk string input
 fn pkg_blk_str(input: &BulkString) -> CommandWrapper {
     //job: look at blkstr and compare it to existing commands
     let mut command = CommandType::None;

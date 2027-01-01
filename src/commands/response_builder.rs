@@ -7,6 +7,7 @@ use crate::{
 
 //take original respvalue and packaged command and build based on that
 
+/// object describing possible errors encountered when manipulating resp values
 #[derive(Debug)]
 pub enum AssignError {
     UnknownCommand,
@@ -15,6 +16,7 @@ pub enum AssignError {
     IntegerOverflow,
 }
 
+/// helper object for AssignError, specifies encoding errors
 #[derive(Debug)]
 pub enum EncodingError {
     NotANumber,
@@ -23,6 +25,7 @@ pub enum EncodingError {
 }   
 
 pub const NULL: &[u8] = b"NULL";
+/// helper object for Response, specifies what response is supposed to be
 #[derive(Debug)]
 pub enum ResponseType {
     Array,
@@ -34,7 +37,9 @@ pub enum ResponseType {
     None,
 }
 
-//un-serialized response type
+/// object used for packaging a server response.
+/// 
+/// not resp encoded
 #[derive(Debug)]
 pub struct Response {
     data: RespValue,
@@ -43,6 +48,7 @@ pub struct Response {
 
 impl Response {
     // #[deprecated(note="check logic and error cases")]
+    /// new Response object with implicit type
     pub fn new(data: RespValue) -> Self {
         match data {
             RespValue::Array(_) => Response { data, response_type: Array },
@@ -54,6 +60,7 @@ impl Response {
         
     }
 
+    /// new Response object with explicit type
     pub fn new_explicit(data: RespValue, response_type: ResponseType) -> Self {
         Self { data, response_type }
     }
@@ -64,55 +71,64 @@ impl Response {
         Response { data: RespValue::Int(0), response_type: ResponseType::Integer }
     }
 
+    /// represents null bulk string : ```$-1\r\n```
     pub fn nullblk() -> Self {
         Self { data: RespValue::Int(-1), response_type: Null }
     }
 
+    /// represents empty array : ```*0\r\n```
     pub fn empty_array() -> Self {
         Self { data: RespValue::Array(RespArray::empty()), response_type: ResponseType::Array }
     }
 
+    /// create a response from a ```RespArray```
     pub fn from_array(input: RespArray) -> Self {
         Response::new(RespValue::Array(input))
     }
 
+    /// create a response from a ```BulkString```
     pub fn from_blk_str(input: BulkString) -> Self {
         Response::new(RespValue::BlkStr(input))
     }
 
+    /// create a response from a ```RespError```
     pub fn from_err(input: RespError) -> Self {
         Response::new(RespValue::Error(input))
     }
 
-    pub fn from_entrytype(entrytype: EntryType) -> Self {
+    /// create a response from a ```EntryType```
+    /// 
+    /// explicitely used for the redis ```GET``` command
+    pub fn from_entrytype_for_get(entrytype: EntryType) -> Self {
         match entrytype {
             EntryType::RV(val) => Self::new(val),
             EntryType::LS(_) => Self::from_err(RespError::new(RespErrorCode::WRONGTYPE, b"Operation against a key holding the wrong kind of value")),
         }
     }
 
+    /// read ```Response``` data 
     pub fn data(&self) -> &RespValue {
         &self.data
     }
 
+    /// read ```Response``` type
     pub fn resp_type(&self) -> &ResponseType {
         &self.response_type
     }
 }
 
+/// master response builder. 
 pub fn build_response(input: &RespValue, storage: &mut Datastore<BulkString>) -> Result<Vec<Response>, AssignError> {
     if let RespValue::Array(array) = input {
-        // dbg!(pkg_resp_val(input));
         let mut pkg = pkg_resp_val(input);
-        // dbg!(&pkg);
         correct_array_structure(&mut pkg);
-        // dbg!(&pkg);
         Ok(handle_cmdwrap(pkg, array, storage)?)
     } else {
         Err(AssignError::InvalidStructure)
     }
 }
 
+/// handle command cases
 fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray, storage: &mut Datastore<BulkString>) -> Result<Vec<Response>, AssignError> {
     let mut responses = Vec::new();
     match cmd_wrap {
@@ -125,7 +141,7 @@ fn handle_cmdwrap(cmd_wrap: CommandWrapper, resp_array: &RespArray, storage: &mu
     Ok(responses)
 }
 
-//handling array input by iterating and extending
+/// handling array input by iterating and extending
 fn handle_array(cmd_array: CommandArray, resp_array: &RespArray, storage: &mut Datastore<BulkString>) -> Result<Vec<Response>, AssignError> {
     let mut responses: Vec<Response> = Vec::new();
     for (location ,cmd_wrap) in cmd_array.into_iter().enumerate() {
@@ -141,7 +157,7 @@ fn handle_array(cmd_array: CommandArray, resp_array: &RespArray, storage: &mut D
     Ok(responses)
 }
 
-//logic for building responses based on command
+/// logic for building responses based on command
 fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &mut Datastore<BulkString>) -> Result<Response, AssignError> {
     //passing the index to grab the correct unknown command since no mutable access :( 
     match cmd {
@@ -175,7 +191,7 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
                 Ok(get) => {
                     if let Some(entry) = storage.read(get.key()) {
                         //cloning here
-                        return Ok(Response::from_entrytype(entry.value()));
+                        return Ok(Response::from_entrytype_for_get(entry.value()));
                     } else {
                         //send back null blkstr
                         return Ok(Response::nullblk());
@@ -346,8 +362,9 @@ fn handle_cmd(cmd: CommandType, resp_array: &RespArray, index: usize, storage: &
     }
 }
 
-//purpose is to correct structure based on if another thing is marked as a command when initial command does not expect it
-//example : echo ping -> gets rid of CommandType::Ping whilst keeping the ping bytes to send as a response
+/// purpose is to correct structure based on if another array element is marked as a command when initial command does not expect it
+/// 
+/// #Example : ```ECHO ping``` -> gets rid of ```CommandType::Ping``` whilst keeping the ping bytes to send as a response
 fn correct_array_structure(input: &mut CommandWrapper) {
     if let CommandWrapper::Array(array) = input {
         let first_element = array.first_mut();
@@ -384,6 +401,7 @@ fn correct_array_structure(input: &mut CommandWrapper) {
     }
 }
 
+/// inner helper for removing Unnecessary commands
 fn remove_trailing(array: &mut CommandArray) {
     for index in (1..array.len()).rev() {
         array.remove(index);
@@ -489,6 +507,7 @@ fn cmderror_case_not_a_number(resp_array: &RespArray, index: usize) -> Result<Re
     }
 }
 
+/// handle integer overflow
 fn cmderror_case_int_overflow() -> Response {
     Response::from_err(RespError::new(
         RespErrorCode::ERR, 
